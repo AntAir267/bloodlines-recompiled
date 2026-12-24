@@ -1,0 +1,114 @@
+; Ambient occlusion (port/ao.c): the occlusion blurred along one axis (run across, then down),
+; nine taps with Gaussian weights, each times how near its distance is to the centre's
+; (1 - |z - z0| x sharpness / z0, at least 0): the blur never crosses an edge between near and far.
+; In: A (s0, R32F) and the distance z (s1, ao_lin's, the same texels); out A (R32F; the other lanes
+; are dropped). (A and z were one G32R32F texture, z a copy of the distance through every pass: the
+; same values, half the bytes written.)
+;   c0..c3 = (dx, dy, 0, 0) x 1, 2, 3, 4: the taps' offsets
+;   c4 = (sharpness, 0, 0, 0)
+ps_2_1
+def c10, 0.15317, 0.144893, 0.122649, 0.092902
+def c11, 0.06297, 0, 0, 1
+dcl t0.xy
+dcl_2d s0
+dcl_2d s1
+texld r0, t0, s0
+texld r7, t0, s1
+mov r0.y, r7.x
+rcp r1.w, r0.y
+mul r1.w, r1.w, c4.x
+mul r2.x, r0.x, c10.x
+mov r2.y, c10.x
+; +1
+add r3.xy, t0, c0
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c10.y
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; -1
+add r3.xy, t0, -c0
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c10.y
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; +2
+add r3.xy, t0, c1
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c10.z
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; -2
+add r3.xy, t0, -c1
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c10.z
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; +3
+add r3.xy, t0, c2
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c10.w
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; -3
+add r3.xy, t0, -c2
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c10.w
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; +4
+add r3.xy, t0, c3
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c11.x
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+; -4
+add r3.xy, t0, -c3
+texld r4, r3, s0
+texld r7, r3, s1
+mov r4.y, r7.x
+add r5.x, r4.y, -r0.y
+mul r5.x, r5_abs.x, r1.w
+add_sat r5.x, c11.w, -r5.x
+mul r5.x, r5.x, c11.x
+mad r2.x, r5.x, r4.x, r2.x
+add r2.y, r2.y, r5.x
+rcp r2.y, r2.y
+mul r6.x, r2.x, r2.y
+mov r6.y, r0.y
+mov r6.zw, c11.zw
+mov oC0, r6

@@ -1,0 +1,362 @@
+# files only the Plus edition of the Unofficial Patch 12.0 has, from its installer's file table (tools/install.py)
+Unofficial_Patch/materials/hud/infobar_icons/disciplines_not_allowed - hunter.vmt
+Unofficial_Patch/materials/hud/infobar_icons/disciplines_not_allowed - vampire.vmt
+Unofficial_Patch/materials/models/character/monster/animalism_beastform/animalism_beastform_normal2.tth
+Unofficial_Patch/materials/models/character/monster/animalism_beastform/animalism_beastform_normal2.ttz
+Unofficial_Patch/materials/models/character/monster/animalism_beastform/beastformtarga.tth
+Unofficial_Patch/materials/models/character/monster/animalism_beastform/beastformtarga.ttz
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformbody.tth
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformbody.ttz
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformeye.tth
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformeye.ttz
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformfurstuff.tth
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformfurstuff.ttz
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformtail.tth
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformtail.ttz
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformtailfur.tth
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformtailfur.ttz
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformtailneck.tth
+Unofficial_Patch/materials/models/character/monster/wolf_form_2/wolfformtailneck.ttz
+Unofficial_Patch/materials/models/scenery/furniture/arcade/riverraidfront1.tth
+Unofficial_Patch/materials/models/scenery/furniture/arcade/riverraidfront1.ttz
+Unofficial_Patch/particles/animalismhalob.tga
+Unofficial_Patch/particles/animalismhalor.tga
+Unofficial_Patch/particles/animalismhalow.tga
+Unofficial_Patch/particles/bloodlinestemp.txt
+Unofficial_Patch/particles/d_animalisim_bodysmoke_emitter.txt
+Unofficial_Patch/particles/d_animalisim_ground_emitter.txt
+Unofficial_Patch/particles/d_animalism_bat_trail_emitter.txt
+Unofficial_Patch/particles/d_animalism_bats_cast_emitter.txt
+Unofficial_Patch/particles/d_animalism_bats_cast_fx1.txt
+Unofficial_Patch/particles/d_animalism_bats_cast_fx2.txt
+Unofficial_Patch/particles/d_animalism_bats_cast_fx3.txt
+Unofficial_Patch/particles/d_animalism_bats_hud_emitter.txt
+Unofficial_Patch/particles/d_animalism_bats_hud_fx2.txt
+Unofficial_Patch/particles/d_animalism_bats_hud_fx3.txt
+Unofficial_Patch/particles/d_animalism_pestilence_hud_emitter.txt
+Unofficial_Patch/particles/d_animalism_pestilence_hud_fx2.txt
+Unofficial_Patch/particles/d_animalism_pestilence_hud_fx3.txt
+Unofficial_Patch/particles/d_animalism_ravens_cast_emitter.txt
+Unofficial_Patch/particles/d_animalism_ravens_cast_fx1.txt
+Unofficial_Patch/particles/d_animalism_ravens_cast_fx2.txt
+Unofficial_Patch/particles/d_animalism_ravens_cast_fx3.txt
+Unofficial_Patch/particles/d_animalism_ravens_hud_emitter.txt
+Unofficial_Patch/particles/d_animalism_ravens_hud_fx2.txt
+Unofficial_Patch/particles/d_animalism_ravens_hud_fx3.txt
+Unofficial_Patch/particles/d_animalism_spectral_wolves_src_emitter.txt
+Unofficial_Patch/particles/d_animalism_spectral_wolves_src_part1.txt
+Unofficial_Patch/particles/d_animalism_spectral_wolves_src_part2.txt
+Unofficial_Patch/particles/d_animalism_wolf_into_emitter.txt
+Unofficial_Patch/particles/d_animalism_wolf_into_emitter2.txt
+Unofficial_Patch/particles/d_animalism_wolves_cast_emitter.txt
+Unofficial_Patch/particles/d_animalism_wolves_cast_fx1.txt
+Unofficial_Patch/particles/d_animalism_wolves_cast_fx2.txt
+Unofficial_Patch/particles/d_animalism_wolves_cast_fx3.txt
+Unofficial_Patch/particles/d_animalism_wolves_hud_emitter.txt
+Unofficial_Patch/particles/d_animalism_wolves_hud_fx2.txt
+Unofficial_Patch/particles/d_animalism_wolves_hud_fx3.txt
+Unofficial_Patch/particles/d_auspexview_emitter.txt
+Unofficial_Patch/particles/d_bloodbuff_view.txt
+Unofficial_Patch/particles/d_bloodbuff_view_emitter.txt
+Unofficial_Patch/particles/d_bloodhealing_emitter.txt
+Unofficial_Patch/particles/d_bloodhealing_view.txt
+Unofficial_Patch/particles/d_bloodhealing_view_emitter.txt
+Unofficial_Patch/particles/d_celerity_emitter.txt
+Unofficial_Patch/particles/d_celerity_view_emitter.txt
+Unofficial_Patch/particles/d_dementation_bedlam_emitter.txt
+Unofficial_Patch/particles/d_dementation_bedlam_fx1.txt
+Unofficial_Patch/particles/d_dementation_bedlam_fx2.txt
+Unofficial_Patch/particles/d_dominate_cast_emitter2.txt
+Unofficial_Patch/particles/d_dominate_suicide_pact_emitter2.txt
+Unofficial_Patch/particles/d_dominate_suicide_pact_fx1.txt
+Unofficial_Patch/particles/d_dominate_suicide_pact_fx2.txt
+Unofficial_Patch/particles/d_dominate_suicide_pact_fx3.txt
+Unofficial_Patch/particles/d_fortitude_aura_emitter.txt
+Unofficial_Patch/particles/d_fortitude_aura_emitter_1.txt
+Unofficial_Patch/particles/d_fortitude_aura_emitter_2.txt
+Unofficial_Patch/particles/d_fortitude_aura_emitter_3.txt
+Unofficial_Patch/particles/d_fortitude_aura_emitter_4.txt
+Unofficial_Patch/particles/d_fortitude_aura_emitter_5.txt
+Unofficial_Patch/particles/d_fortitudenew_1.txt
+Unofficial_Patch/particles/d_fortitudenew_2.txt
+Unofficial_Patch/particles/d_fortitudenew_3.txt
+Unofficial_Patch/particles/d_fortitudenew_4.txt
+Unofficial_Patch/particles/d_fortitudenew_5.txt
+Unofficial_Patch/particles/d_potence_1bp_bodyglow2-normal.txt
+Unofficial_Patch/particles/d_potence_1bp_bodyglow3.txt
+Unofficial_Patch/particles/d_potence_1bp_emitter.txt
+Unofficial_Patch/particles/d_potence_1bp_emitter_flashstart.txt
+Unofficial_Patch/particles/d_potence_1bp_emitter_hand.txt
+Unofficial_Patch/particles/d_potence_1bp_handglow2.txt
+Unofficial_Patch/particles/d_potence_1bp_handglow3.txt
+Unofficial_Patch/particles/d_potence_2bp_emitter.txt
+Unofficial_Patch/particles/d_potence_2bp_emitter_flashstart.txt
+Unofficial_Patch/particles/d_potence_2bp_emitter_hand.txt
+Unofficial_Patch/particles/d_potence_3bp_emitter.txt
+Unofficial_Patch/particles/d_potence_3bp_emitter_flashstart.txt
+Unofficial_Patch/particles/d_potence_3bp_emitter_hand.txt
+Unofficial_Patch/particles/d_potence_4bp_emitter.txt
+Unofficial_Patch/particles/d_potence_4bp_emitter_flashstart.txt
+Unofficial_Patch/particles/d_potence_4bp_emitter_hand.txt
+Unofficial_Patch/particles/d_potence_5bp_bodyglow3.txt
+Unofficial_Patch/particles/d_potence_5bp_emitter.txt
+Unofficial_Patch/particles/d_potence_5bp_emitter_flashstart.txt
+Unofficial_Patch/particles/d_potence_5bp_emitter_hand.txt
+Unofficial_Patch/particles/d_potence_5bp_handglow3.txt
+Unofficial_Patch/particles/d_potence_hit-1_emitter.txt
+Unofficial_Patch/particles/d_potence_hit-2_emitter.txt
+Unofficial_Patch/particles/d_potence_hit-3_emitter.txt
+Unofficial_Patch/particles/d_potence_hit-4_emitter.txt
+Unofficial_Patch/particles/d_potence_view_emitter.txt
+Unofficial_Patch/particles/d_potenceview_emitter.txt
+Unofficial_Patch/particles/d_presence_afraid_emitter.txt
+Unofficial_Patch/particles/d_presence_cast_emitter1.txt
+Unofficial_Patch/particles/d_presence_cast_emitter2.txt
+Unofficial_Patch/particles/d_presence_cast_emitter3.txt
+Unofficial_Patch/particles/d_presence_cast_emitter4.txt
+Unofficial_Patch/particles/d_presence_cast_emitter5.txt
+Unofficial_Patch/particles/d_presence_daze_emitter.txt
+Unofficial_Patch/particles/d_presence_mezmerize_emitter.txt
+Unofficial_Patch/particles/d_protean_1bp_emitter.txt
+Unofficial_Patch/particles/d_thaum_bld_blood_boil_tgt_emitter.txt
+Unofficial_Patch/particles/d_thaum_bld_cauldron_explode_tgt_emitter.txt
+Unofficial_Patch/particles/d_thaum_bld_cauldron_tgt_emitter_old.txt
+Unofficial_Patch/particles/d_thaum_hand_part1.txt
+Unofficial_Patch/particles/d_thaum_hand_part2.txt
+Unofficial_Patch/particles/d_thaumaturgy_bloodboil-fx4-bloodsmoke.txt
+Unofficial_Patch/particles/d_thaumaturgy_bloodrip_emitter.txt
+Unofficial_Patch/particles/d_thaumaturgy_bloodrip_projectile.txt
+Unofficial_Patch/particles/d_thaumaturgy_exlpode-fx2.txt
+Unofficial_Patch/particles/d_thaumaturgycast_emitter_BloodShot_up.txt
+Unofficial_Patch/particles/d_thaumaturgycast_emitter_up.txt
+Unofficial_Patch/particles/d_thaumaturgyhit_emitter_old.txt
+Unofficial_Patch/particles/fire_heat.txt
+Unofficial_Patch/particles/firegreen_emitter.txt
+Unofficial_Patch/particles/firegreen_emitter_2.txt
+Unofficial_Patch/particles/flameembersgreen.txt
+Unofficial_Patch/particles/flameglowgreen.txt
+Unofficial_Patch/particles/flamesgreen.txt
+Unofficial_Patch/particles/greenflare.tga
+Unofficial_Patch/particles/impact_dirt_emitter.txt
+Unofficial_Patch/particles/m_ana.txt
+Unofficial_Patch/particles/m_bru.txt
+Unofficial_Patch/particles/m_cam.txt
+Unofficial_Patch/particles/m_cels_emmiter.txt
+Unofficial_Patch/particles/m_clans_emmiter.txt
+Unofficial_Patch/particles/m_clouds_emmiter.txt
+Unofficial_Patch/particles/m_fire2-emitter.txt
+Unofficial_Patch/particles/m_gan.txt
+Unofficial_Patch/particles/m_gio.txt
+Unofficial_Patch/particles/m_kue.txt
+Unofficial_Patch/particles/m_las.txt
+Unofficial_Patch/particles/m_mal.txt
+Unofficial_Patch/particles/m_nos.txt
+Unofficial_Patch/particles/m_sab.txt
+Unofficial_Patch/particles/m_soc.txt
+Unofficial_Patch/particles/m_tcz.txt
+Unofficial_Patch/particles/m_tor.txt
+Unofficial_Patch/particles/m_tre.txt
+Unofficial_Patch/particles/m_tzc.txt
+Unofficial_Patch/particles/m_ven.txt
+Unofficial_Patch/particles/mm_ana.tga
+Unofficial_Patch/particles/mm_bru.tga
+Unofficial_Patch/particles/mm_cam.tga
+Unofficial_Patch/particles/mm_gan.tga
+Unofficial_Patch/particles/mm_gio.tga
+Unofficial_Patch/particles/mm_kue.tga
+Unofficial_Patch/particles/mm_las.tga
+Unofficial_Patch/particles/mm_mal.tga
+Unofficial_Patch/particles/mm_nos.tga
+Unofficial_Patch/particles/mm_sab.tga
+Unofficial_Patch/particles/mm_soc.tga
+Unofficial_Patch/particles/mm_tor.tga
+Unofficial_Patch/particles/mm_tre.tga
+Unofficial_Patch/particles/mm_tzc.tga
+Unofficial_Patch/particles/mm_ven.tga
+Unofficial_Patch/particles/n_divinevision_view_emitter.txt
+Unofficial_Patch/particles/n_divinevisionview_part1.txt
+Unofficial_Patch/particles/n_faithhealing.txt
+Unofficial_Patch/particles/n_faithhealing_emitter.txt
+Unofficial_Patch/particles/n_faithhealing_view.txt
+Unofficial_Patch/particles/n_faithhealing_view_emitter.txt
+Unofficial_Patch/particles/n_holylight_view_emitter.txt
+Unofficial_Patch/particles/n_shieldoffaith_view_emitter.txt
+Unofficial_Patch/particles/n_shieldview_fx1.txt
+Unofficial_Patch/particles/n_shieldview_fx2.txt
+Unofficial_Patch/particles/rainfog.txt
+Unofficial_Patch/particles/rainsplash_new.txt
+Unofficial_Patch/particles/sp_observatory_2_tree_firesky_emitter.txt
+Unofficial_Patch/particles/steamrelease_emitter.txt
+Unofficial_Patch/particles/steamrelease_timer.txt
+Unofficial_Patch/particles/vomitblood_emitter.txt
+Unofficial_Patch/particles/vtm_glowtemp.txt
+Unofficial_Patch/particles/waterdrops_emitter.txt
+Unofficial_Patch/particles/waterdrops_timer.txt
+Unofficial_Patch/scripts/kb_act - hunter.lst
+Unofficial_Patch/scripts/kb_act - vampire.lst
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line101_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line121_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line131_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line161_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line1_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line241_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line281_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line31_col_e.vcd
+Unofficial_Patch/sound/character/dlg/chinatown/ox/line321_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line111_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line201_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line511_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line591_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line631_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line691_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line711_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line731_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line741_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince1/line871_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line111_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line211_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line391_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line521_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line531_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line541_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line661_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line671_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/prince2/line91_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line11_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line11_col_f.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line121_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line131_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line1_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line21_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line31_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line41_col_e.vcd
+Unofficial_Patch/sound/character/dlg/downtown la/venus/line51_col_e.vcd
+Unofficial_Patch/sound/character/dlg/hollywood/andrei/line11_col_e.vcd
+Unofficial_Patch/sound/character/dlg/hollywood/andrei/line151_col_e.vcd
+Unofficial_Patch/sound/character/dlg/hollywood/vv/line591_col_e.vcd
+Unofficial_Patch/sound/character/dlg/main characters/jack_tutorial/line83_col_e.vcd
+Unofficial_Patch/sound/character/dlg/main characters/mingxiao/line71_col_e.vcd
+Unofficial_Patch/sound/character/dlg/main characters/mingxiao2/line261_col_e.vcd
+Unofficial_Patch/sound/character/dlg/main characters/nines/line281_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/dennis/line1_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/dennis/line1_col_f.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/dennis/line261_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/jeanette/line211_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/jeanette/line811_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/jeanette/line81_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/jeanette/line91_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/mercurio/line101_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/mercurio/line131_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/mercurio/line31_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/mercurio/line81_col_e.vcd
+Unofficial_Patch/sound/character/dlg/santa monica/mercurio/line91_col_e.vcd
+Unofficial_Patch/sound/music/All That Could Ever Be (Unused).mp3
+Unofficial_Patch/sound/music/China Boss Battle (Unused).mp3
+Unofficial_Patch/sound/music/Clean (Unused).mp3
+Unofficial_Patch/sound/music/Club Afterglow (Unused).mp3
+Unofficial_Patch/sound/music/Come Around (Unused).mp3
+Unofficial_Patch/sound/music/Dark Asia (Unused Alternate).mp3
+Unofficial_Patch/sound/music/Die My Darling - Needle's Eye.mp3
+Unofficial_Patch/sound/music/Disturbed Combat (Unused).mp3
+Unofficial_Patch/sound/music/Disturbed and Twisted Original (Unused).mp3
+Unofficial_Patch/sound/music/Downtown Hub (Unused Alternate).mp3
+Unofficial_Patch/sound/music/Dreamscape 1 (Unused).mp3
+Unofficial_Patch/sound/music/Dreamscape 2 (Unused).mp3
+Unofficial_Patch/sound/music/Edward's Theme (Unused).mp3
+Unofficial_Patch/sound/music/Extremities (Unused).mp3
+Unofficial_Patch/sound/music/Fat Larry (Unused).mp3
+Unofficial_Patch/sound/music/Festival (Unused).mp3
+Unofficial_Patch/sound/music/Hollywood Explore (Unused).mp3
+Unofficial_Patch/sound/music/Hollywood Hub Part 2 (Unused).mp3
+Unofficial_Patch/sound/music/Innocence Once Lost (Unused).mp3
+Unofficial_Patch/sound/music/Laziest Men On Mars - All Your Base Are Belong To Us.mp3
+Unofficial_Patch/sound/music/Mission Impossible (Unused Alternate).mp3
+Unofficial_Patch/sound/music/Open Season (Unused).mp3
+Unofficial_Patch/sound/music/Out From Under (Unused).mp3
+Unofficial_Patch/sound/music/Poinsettia (Unused).mp3
+Unofficial_Patch/sound/music/Selfless Doubt (Unused).mp3
+Unofficial_Patch/sound/music/The Bite Is Eternal (Unused).mp3
+Unofficial_Patch/sound/music/The Death of a Woman (Unused).mp3
+Unofficial_Patch/sound/music/The LaCroix Dream (Unused).mp3
+Unofficial_Patch/sound/music/This World then the Next (Unused).mp3
+Unofficial_Patch/sound/music/Tikal Jungle (Unused).mp3
+Unofficial_Patch/sound/music/Time Eternal (Unused).mp3
+Unofficial_Patch/sound/music/To Live Forever (Unused).mp3
+Unofficial_Patch/sound/music/Vesuvius (Unused Alternate).mp3
+Unofficial_Patch/sound/music/licensed/Vesuvius.mp3
+Unofficial_Patch/sound/music/santa_monica/Clinic - Come into Our RoomRemix3.mp3
+Unofficial_Patch/sound/radio/radio_loop_1.lip
+Unofficial_Patch/sound/radio/radio_loop_2.lip
+Unofficial_Patch/sound/radio/radio_loop_3.lip
+Unofficial_Patch/sound/radio/radio_loop_4.lip
+Unofficial_Patch/sound/radio/radio_loop_5.lip
+Unofficial_Patch/sound/radio/radio_loop_5.mp3
+Unofficial_Patch/sound/schemes/hw_chateau_1_exterior.txt
+Unofficial_Patch/sound/schemes/hw_chateau_1_interior.txt
+Unofficial_Patch/sound/schemes/hw_warrens_2b.txt
+Unofficial_Patch/sound/schemes/la_bradbury_1.txt
+Unofficial_Patch/sound/schemes/la_library_1.txt
+Unofficial_Patch/sound/schemes/la_library_2.txt
+Unofficial_Patch/sound/schemes/la_malkavian_3b_1.txt
+Unofficial_Patch/sound/schemes/la_malkavian_3b_2.txt
+Unofficial_Patch/sound/schemes/oceanhouse_exterior_edward.txt
+Unofficial_Patch/sound/schemes/sm_coffee_1.txt
+Unofficial_Patch/sound/schemes/sm_smoke_1.txt
+Unofficial_Patch/sound/schemes/temple_1_plus.txt
+Unofficial_Patch/sound/whispers/ambiguous/bone.lip
+Unofficial_Patch/sound/whispers/ambiguous/cemetery.lip
+Unofficial_Patch/sound/whispers/ambiguous/maggots.lip
+Unofficial_Patch/sound/whispers/ambiguous/moon.lip
+Unofficial_Patch/sound/whispers/ambiguous/peppers.lip
+Unofficial_Patch/sound/whispers/ambiguous/souls.lip
+Unofficial_Patch/sound/whispers/ambiguous/tallow.lip
+Unofficial_Patch/sound/whispers/danger/crouch.lip
+Unofficial_Patch/sound/whispers/danger/death.lip
+Unofficial_Patch/sound/whispers/danger/die.lip
+Unofficial_Patch/sound/whispers/danger/grave.lip
+Unofficial_Patch/sound/whispers/danger/in_for_it.lip
+Unofficial_Patch/sound/whispers/danger/reaper.lip
+Unofficial_Patch/sound/whispers/danger/theyre_coming.lip
+Unofficial_Patch/sound/whispers/deluded/blind.lip
+Unofficial_Patch/sound/whispers/deluded/calf.lip
+Unofficial_Patch/sound/whispers/deluded/mistress.lip
+Unofficial_Patch/sound/whispers/deluded/wishes_words.lip
+Unofficial_Patch/sound/whispers/distrust/dark_light.lip
+Unofficial_Patch/sound/whispers/distrust/hemlock.lip
+Unofficial_Patch/sound/whispers/distrust/shadow.lip
+Unofficial_Patch/sound/whispers/distrust/two_mouths.lip
+Unofficial_Patch/sound/whispers/gibberish/atlantic.lip
+Unofficial_Patch/sound/whispers/gibberish/elkabo.lip
+Unofficial_Patch/sound/whispers/gibberish/eyes.lip
+Unofficial_Patch/sound/whispers/gibberish/heloise.lip
+Unofficial_Patch/sound/whispers/gibberish/mother.lip
+Unofficial_Patch/sound/whispers/lying/asps.lip
+Unofficial_Patch/sound/whispers/lying/putrid.lip
+Unofficial_Patch/sound/whispers/lying/swine.lip
+Unofficial_Patch/sound/whispers/lying/tails.lip
+Unofficial_Patch/sound/whispers/lying/tongues.lip
+Unofficial_Patch/sound/whispers/quest/not_fair.lip
+Unofficial_Patch/sound/whispers/quest/pennies.lip
+Unofficial_Patch/sound/whispers/quest/troubled.lip
+Unofficial_Patch/sound/whispers/threat/arsenic.lip
+Unofficial_Patch/sound/whispers/threat/beast.lip
+Unofficial_Patch/sound/whispers/threat/daggers.lip
+Unofficial_Patch/sound/whispers/threat/flame.lip
+Unofficial_Patch/vdata/signs/tutorial_popup_hunter1.txt
+Unofficial_Patch/vdata/signs/tutorial_popup_hunter2.txt
+Unofficial_Patch/vdata/system/credits - hunter.txt
+Unofficial_Patch/vdata/system/credits - vampire.txt
+Unofficial_Patch/vdata/system/stats - hunter.txt
+Unofficial_Patch/vdata/system/stats - vampire.txt
+Unofficial_Patch/vdata/system/strings - hunter.txt
+Unofficial_Patch/vdata/system/strings - vampire.txt
+Unofficial_Patch/vdata/system/traiteffects000 - hunter.txt
+Unofficial_Patch/vdata/system/traiteffects000 - vampire.txt
+bin/loader/vtmb-dialogue-mouse.txt
+bin/loader/vtmb-dialogue-mouse.vtm
+bin/loader/vtmb-discipline-rank.txt
+bin/loader/vtmb-discipline-rank.vtm
+bin/loader/vtmb-ironsights.txt
+bin/loader/vtmb-ironsights.vtm
+bin/loader/vtmb-tweaks.ini
+bin/loader/vtmb-tweaks.vtm

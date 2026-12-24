@@ -1,0 +1,17 @@
+; Ambient occlusion (port/ao.c), ps_2_x with flow control (the most runtime/vk9 takes): the scene's depth at half size as distance from the camera.
+; Each half-sized pixel takes the top-left of its 2 x 2 full-sized ones (point sampled: no mix of
+; near and far at an edge) and turns the depth buffer's d into view distance z = dp / (d - dz),
+; the inverse of d = dz + dp / z (the projection within the viewport's depth range; d at most its far
+; end dmax, so the depth buffer as cleared, 1, gives the far plane).
+;   c0 = (-0.5 / W, -0.5 / H, 0, 0): half a full-sized pixel (to the top-left one's centre)
+;   c1 = (dz, dp, dmax, 0)
+ps_2_1
+dcl t0.xy
+dcl_2d s0
+add r0.xy, t0, c0
+texld r1, r0, s0
+min r1.x, r1.x, c1.z
+add r2.x, r1.x, -c1.x
+rcp r2.x, r2.x
+mul r2.x, r2.x, c1.y
+mov oC0, r2.x

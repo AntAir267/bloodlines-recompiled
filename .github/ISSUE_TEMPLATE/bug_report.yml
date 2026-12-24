@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the game or the setup doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please never attach game files, or anything from the game, build or bin folders. Logs and your own screenshots are fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Where in the game you were, what you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: copy
+    attributes:
+      label: Your copy of the game
+      options: [Steam, GOG, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition (the main menu's Edition shows it)
+      options: ["Patch: Basic", "Patch: Plus", Original Game, Don't know]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Linux distribution, graphics card and driver, and your controller if you use one.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: last-run.log (or setup.log if the setup failed) from ~/.local/share/vtmb-native.
+      render: text

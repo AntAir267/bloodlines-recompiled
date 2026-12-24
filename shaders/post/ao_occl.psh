@@ -1,0 +1,192 @@
+; Ambient occlusion (port/ao.c): the occlusion at half size, after McGuire, Mara and Luebke's
+; Scalable Ambient Obscurance (HPG 2012), at two scales. The pixel's view-space position C from its
+; distance and screen position; its normal from the neighbours' positions (on each axis the side with
+; the smaller step in distance, so an edge's other side never bends it). Per scale, N samples on a
+; spiral out to the radius R (in world units: so many pixels at that distance, at most a cap), its
+; start turned per pixel by interleaved gradient noise (the blur after removes the noise); each
+; sample's position Q (at its texel's centre), v = Q - C, adds
+;   (max(R^2 - v.v, 0))^3 x max((v.n - bias) / (v.v + eps), 0)
+; (a falloff to nothing at R: a background pixel next to a near object or the sky is not darkened by
+; it, no halo; the bias leaves steps lower than it alone), and the scale gives max(1 - k x sum, 0).
+; The near scale (about 2 m) makes the contact shadows (under the cars, wall bases, corners), the far
+; one (about 8 m, weaker) the darker street canyons; A is their product, faded towards 1 with
+; distance (into the haze) and 1 beyond the fade's end (the sky included). Output (A, z, 0, 1).
+;   c0 = (1 / W, 1 / H, 0, 0): a half-sized pixel
+;   c1 = (ax, ay, bx, by): view x / z = u ax + bx, y / z = v ay + by (the projection, the viewport)
+;   c2 = (R, R^2, R x pixels per unit at distance 1, the most pixels)   the near scale
+;   c3 = (k, bias, eps, 0)
+;   c4 = (fade start, 1 / (fade end - fade start), fade end, 0)
+;   c5 = (cos, sin of the angle between samples, 1 / N, 0); i0 = (N, 0, 0, 0)
+;   c6 = (W, H, 0, 0)
+;   c7, c8, c9 as c2, c3, c5 for the far scale; i1 = (its N, 0, 0, 0) (0: none)
+;   c13 = (up in view space, s): the far scale only on surfaces facing up (x saturate(n.up s)): the
+;         street, under the cars; walls already get the ground's bounce as the hemispheric ambient
+;         (data/shaders), which occlusion by the ground would count twice
+ps_2_1
+def c10, 0, 1, 0.5, 6.28318531
+def c11, 0.06711056, 0.00583715, 52.9829189, -3.14159265
+def c12, 1e-20, 0.70710678, 0, 0
+defi i0, 12, 0, 0, 0
+defi i1, 8, 0, 0, 0
+dcl t0.xy
+dcl_2d s0
+mov r0.zw, c10.x
+mov r0.xy, t0
+texld r0, r0, s0
+mov r9.y, r0.x
+mov r9.x, c10.y
+ifc_lt r0.x, c4.z
+    ; the pixel's position C
+    mad r1.xy, t0, c1, c1.zw
+    mul r1.xy, r1, r0.x
+    mov r1.z, r0.x
+    ; dx: right or left, whichever is nearer in distance
+    mov r2.zw, c10.x
+    add r2.xy, t0, c0.xz
+    texld r3, r2, s0
+    mad r4.xy, r2, c1, c1.zw
+    mul r4.xy, r4, r3.x
+    mov r4.z, r3.x
+    add r2.xy, t0, -c0.xz
+    texld r3, r2, s0
+    mad r5.xy, r2, c1, c1.zw
+    mul r5.xy, r5, r3.x
+    mov r5.z, r3.x
+    add r4.xyz, r4, -r1
+    add r5.xyz, r1, -r5
+    add r7.x, r4_abs.z, -r5_abs.z
+    cmp r6.xyz, r7.x, r5, r4
+    ; dy: below or above
+    add r2.xy, t0, c0.zy
+    texld r3, r2, s0
+    mad r4.xy, r2, c1, c1.zw
+    mul r4.xy, r4, r3.x
+    mov r4.z, r3.x
+    add r2.xy, t0, -c0.zy
+    texld r3, r2, s0
+    mad r5.xy, r2, c1, c1.zw
+    mul r5.xy, r5, r3.x
+    mov r5.z, r3.x
+    add r4.xyz, r4, -r1
+    add r5.xyz, r1, -r5
+    add r7.x, r4_abs.z, -r5_abs.z
+    cmp r8.xyz, r7.x, r5, r4
+    ; the normal, facing the camera
+    crs r7.xyz, r6, r8
+    dp3 r7.w, r7, r7
+    max r7.w, r7.w, c12.x
+    rsq r7.w, r7.w
+    mul r8.xyz, r7, r7.w
+    dp3 r7.x, r8, r1
+    cmp r8.xyz, -r7.x, r8, -r8
+    ; the spirals' start: interleaved gradient noise
+    rcp r10.y, r0.x
+    mul r11.xy, t0, c6                 ; the pixel (vPos is shader model 3)
+    dp2add r11.x, r11, c11, c10.x
+    frc r11.x, r11.x
+    mul r11.x, r11.x, c11.z
+    frc r11.x, r11.x
+    mad r11.x, r11.x, c10.w, c11.w
+    sincos r24.xy, r11.x, c10, c10
+    mov r15.zw, c10.x
+
+    ; the near scale
+    mul r10.x, r10.y, c2.z
+    min r10.x, r10.x, c2.w
+    mov r12.xy, r24
+    mul r13.x, r10.x, c5.z
+    mul r13.y, r13.x, c10.z
+    mov r14.x, c10.x
+    rep i0
+        mul r15.xy, r12, r13.y
+        mad r15.xy, r15, c0, t0
+        ; (to the centre of the texel it falls in: the position must be that distance's own)
+        mul r22.xy, r15, c6
+        frc r23.xy, r22
+        add r22.xy, r22, -r23
+        add r22.xy, r22, c10.z
+        mul r15.xy, r22, c0
+        texld r16, r15, s0
+        mad r17.xy, r15, c1, c1.zw
+        mul r17.xy, r17, r16.x
+        mov r17.z, r16.x
+        add r17.xyz, r17, -r1
+        dp3 r18.x, r17, r17
+        dp3 r18.y, r17, r8
+        add r18.z, c2.y, -r18.x
+        max r18.z, r18.z, c10.x
+        mul r18.w, r18.z, r18.z
+        mul r18.w, r18.w, r18.z
+        add r19.x, r18.y, -c3.y
+        add r19.y, r18.x, c3.z
+        rcp r19.y, r19.y
+        mul r19.x, r19.x, r19.y
+        max r19.x, r19.x, c10.x
+        mad r14.x, r18.w, r19.x, r14.x
+        ; the next sample: turned, farther out
+        mul r20.xy, r12.yx, c5.y
+        mad r12.x, r12.x, c5.x, -r20.x
+        mad r12.y, r12.y, c5.x, r20.y
+        add r13.y, r13.y, r13.x
+    endrep
+    mul r14.x, r14.x, c3.x
+    add r9.x, c10.y, -r14.x
+    max r9.x, r9.x, c10.x
+
+    ; the far scale (its spiral turned 45 degrees from the near one's), only where the surface faces
+    ; up at all: elsewhere its weight below is 0 and it leaves A as it is, so it is not sampled
+    dp3 r25.x, r8, c13
+    mul_sat r25.x, r25.x, c13.w
+    ifc_gt r25.x, c10.x
+    mul r10.x, r10.y, c7.z
+    min r10.x, r10.x, c7.w
+    mul r20.xy, r24.yx, c12.y
+    mad r12.x, r24.x, c12.y, -r20.x
+    mad r12.y, r24.y, c12.y, r20.y
+    mul r13.x, r10.x, c9.z
+    mul r13.y, r13.x, c10.z
+    mov r14.x, c10.x
+    rep i1
+        mul r15.xy, r12, r13.y
+        mad r15.xy, r15, c0, t0
+        mul r22.xy, r15, c6
+        frc r23.xy, r22
+        add r22.xy, r22, -r23
+        add r22.xy, r22, c10.z
+        mul r15.xy, r22, c0
+        texld r16, r15, s0
+        mad r17.xy, r15, c1, c1.zw
+        mul r17.xy, r17, r16.x
+        mov r17.z, r16.x
+        add r17.xyz, r17, -r1
+        dp3 r18.x, r17, r17
+        dp3 r18.y, r17, r8
+        add r18.z, c7.y, -r18.x
+        max r18.z, r18.z, c10.x
+        mul r18.w, r18.z, r18.z
+        mul r18.w, r18.w, r18.z
+        add r19.x, r18.y, -c8.y
+        add r19.y, r18.x, c8.z
+        rcp r19.y, r19.y
+        mul r19.x, r19.x, r19.y
+        max r19.x, r19.x, c10.x
+        mad r14.x, r18.w, r19.x, r14.x
+        mul r20.xy, r12.yx, c9.y
+        mad r12.x, r12.x, c9.x, -r20.x
+        mad r12.y, r12.y, c9.x, r20.y
+        add r13.y, r13.y, r13.x
+    endrep
+    mul r14.x, r14.x, c8.x
+    mul r14.x, r14.x, r25.x
+    add r14.x, c10.y, -r14.x
+    max r14.x, r14.x, c10.x
+    mul r9.x, r9.x, r14.x
+    endif
+
+    ; faded with distance
+    add r21.x, r0.x, -c4.x
+    mul_sat r21.x, r21.x, c4.y
+    lrp r9.x, r21.x, c10.y, r9.x
+endif
+mov r9.zw, c10.xy
+mov oC0, r9

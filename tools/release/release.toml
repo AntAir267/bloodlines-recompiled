@@ -1,0 +1,48 @@
+# The release, for the AntTools packager (its release/README.md): package.py . --out DIR
+name = "bloodlines-recompiled"
+title = "Bloodlines Recompiled"
+comment = "Vampire: The Masquerade - Bloodlines, rebuilt from your own copy (unofficial test version)"
+categories = "Game;RolePlaying;"
+wm_class = "vtmb-native"
+file_stem = "Bloodlines_Recompiled"
+version_file = "tools/release/VERSION"
+icon = "assets/icon.png"
+glibc = "2.31"
+smoke_image = "24.04"
+hook = "tools/release/build.sh"
+public_names = ["vtmb-native", "AntiStatic-Recomp-Toolkit"]
+third_party = ["third_party/dxvk-native", "third_party/antistatic"]
+
+# only what the game plays: its Bink films and MP3 sound
+ffmpeg = ["--enable-decoder=bink,binkaudio_dct,binkaudio_rdft,mp3float,mp3", "--enable-demuxer=bink,mp3",
+          "--enable-parser=mpegaudio", "--enable-protocol=file", "--enable-swresample", "--disable-swscale",
+          "--disable-avdevice", "--disable-avfilter"]
+parts = ["python", "capstone", "zig", "innoextract", "sdl3"]
+stubs = ["libz.so.1"]
+
+game_files = "~/.local/share/vtmb-native/game"
+game_manifest = "builds/vtmb.manifest.sha256"
+never = ["*.exe", "*.dll", "*.vpk", "gen/*", "*.spv", "*.pyc", "*.sav"]
+
+user_env = "VTMB_USER"
+env_prefix = "VTMB_"
+setup = ["--setup-from", "{game}", "--no-launch"]
+built = "bin/vtmb"
+setup_minutes = 60
+[smoke]
+cmd = ["tests/smoke.sh"]
+env = { SMOKE_BIN = "{bin}", GAME = "{user}/game" }
+minutes = 15
+[relaunch]
+args = ["--test", "--hidden", "--frames", "300", "--user", "{user}/relaunch"]
+env = { VTMB_VIDEO_DRIVER = "offscreen" }
+minutes = 10
+
+[licences.game]
+copy = [{ from = "LICENSE", as = "LICENSE" }, { from = "NOTICE.md", as = "NOTICE.md" },
+        { from = "third_party/antistatic/LICENSE", as = "AntiStatic-LICENSE.txt" },
+        { from = "third_party/antistatic/NOTICE", as = "AntiStatic-NOTICE.txt" }]
+claims = ["lib/libruntime.a", "include/", "builds/", "tools/", "FUNCS_SHA256", "VERSION"]
+[licences.sdl3]
+claims = ["lib/libSDL3.a"]
+also = ["SDL3-LICENSE.txt"]

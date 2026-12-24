@@ -1,0 +1,16 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Vampire: The Masquerade - Bloodlines",
+  "system": "PC (Windows)",
+  "type": "recomp",
+  "original": { "revision": "1.2 with the Unofficial Patch 12.0", "sha1": "3fe64bc0d9d7eca64976adc668617ca2814e5e4a" },
+  "project": "Bloodlines Recompiled",
+  "status": "in-progress",
+  "targets": ["Linux"],
+  "toolchain": "AntiStatic",
+  "approach": "Static recompilation of the game's 24 DLLs to C on a Direct3D 9 stand-in with its own Vulkan renderer",
+  "started": "2026-12-16",
+  "maintainers": [{ "name": "AntAir267", "link": "https://github.com/AntAir267" }],
+  "help": ["Playing it start to finish and reporting bugs", "Trying the GOG copy"],
+  "notes": "Bring your own copy and the Unofficial Patch 12.0: the launcher translates and compiles the game on your computer."
+}

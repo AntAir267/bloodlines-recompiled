@@ -1,0 +1,41 @@
+# Build output contains translated game code: never commit or upload it.
+build/
+# Game files must never be committed.
+*.pe
+*.dll
+*.exe
+*.asi
+*.vpk
+*.bsp
+# Translated code, disassembly, frame dumps and logs.
+*.ll
+*.bc
+*.o
+*.a
+*.dis
+*.png
+*.log
+*.ips
+.DS_Store
+.claude/
+# Python bytecode caches.
+__pycache__/
+*.pyc
+# Media, models and data made from the game or downloaded (movies, frames, meshes, packs).
+*.mov
+*.mp4
+*.bik
+*.sig
+*.bin
+*.npz
+*.obj
+*.webp
+*.zip
+
+# links to local builds, and to the toolkit until its release (tools/release)
+third_party/dxvk-native
+third_party/antistatic
+!assets/icon.png
+work/
+game
+build/
