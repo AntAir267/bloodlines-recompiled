@@ -37,6 +37,9 @@ SITES = [
     (V, 0x103CBC4E, 'wolf_trace', []),
     (V, 0x103CBD2F, 'wolf_trace', []),
     (V, 0x1026E840, 'wolf_ground', []),
+    # a sign's or note's text, just read (port/prompts.c): block and label
+    (C, 0x10061CE0, 'sign_text', []),
+    (C, 0x10061F8B, 'sign_text', []),
     # wide screens (port/up_widescreen.c)
     (E, 0x2007A440, 'proj_aspect', [0x2007A452]),
     (E, 0x200FC8A7, 'any_mode', [0x200FC8CB]),
@@ -45,4 +48,6 @@ SITES = [
     (C, 0x1018B8CD, 'figure_width', []),
     (C, 0x1018B8EB, 'figure_place', []),
     (C, 0x10191FCD, 'hor_plus', [0x10191FE3]),
+    # the cutscene's black bars (port/menus.c)
+    (C, 0x101A06C3, 'cinematic_bars', []),
 ]

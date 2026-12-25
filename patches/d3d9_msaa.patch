@@ -1,0 +1,73 @@
+--- a/d3d9_msaa.c
++++ b/d3d9_msaa.c
+@@ -46,6 +46,7 @@
+ static void *want_rt, *want_ds; /* what the game has bound (referenced while bound) */
+ static void *host_rt;           /* the target bound at the device */
+ static Twin *bound;             /* the twin bound (NULL: none) */
++static void *own_ds;            /* the game's own depth buffer for the back buffer, in place of the device's */
+ static void *bb_dev;            /* the device whose back buffer has a twin (PORT_D3D9_MSAA_BACKBUFFER) */
+ static uint32_t game_msaa = TRUE;   /* the game's D3DRS_MULTISAMPLEANTIALIAS */
+ static int overlay;             /* drawing the overlay (below) */
+@@ -68,7 +69,7 @@
+     int n = atoi(option_str("antialiasing", d3d9_antialiasing_default));  /* ("4x": 4) */
+     level = n == 2 || n == 4 || n == 8 ? n : 0;
+     void *o = NULL;
+-    dev_ds = dev_bb = NULL;
++    dev_ds = dev_bb = own_ds = NULL;
+     game_msaa = TRUE;                           /* (a device's starting state) */
+     overlay = 0;
+     if (((HRESULT (*)(void *, void **))VT(dev)[40])(dev, &o) >= 0 && o) {
+@@ -276,8 +277,35 @@
+ static HRESULT bind_backbuffer_mode(void *dev, int rt_set)
+ {
+     int bb = want_rt == dev_bb;
+-    if (bb && want_ds && want_ds != dev_ds)     /* (its samples can't match the twin's) */
+-        return backbuffer_off(dev, "the back buffer drawn with a depth buffer of the game's own", rt_set);
++    if (bb && want_ds && want_ds != dev_ds) {
++        /* (its samples can't match the twin's. One of the back buffer's size takes the place of the device's
++           own, twin and all: Vampire: Bloodlines draws with one it makes itself. A second one isn't followed) */
++        D3DSURFACE_DESC d, b;
++        desc_of(want_ds, &d);
++        desc_of(dev_bb, &b);
++        /* (one too small for the back buffer is a shadow's, set before its target or left from it for a moment:
++           nothing can be drawn with it here. The twin without a depth buffer until the next one) */
++        if (d.Width < b.Width || d.Height < b.Height) {
++            void *k = want_ds;
++            want_ds = NULL;
++            HRESULT r = bind(dev, twin_of(dev, dev_bb), rt_set);
++            want_ds = k;
++            return r;
++        }
++        LOG(LOG_ALWAYS, "antialiasing %dx: the game's own depth buffer %ux%u (format %u, x%d), back buffer %ux%u%s", level,
++            d.Width, d.Height, d.Format, (int)d.MultiSampleType, b.Width, b.Height, own_ds ? ", the second one" : "");
++        if (own_ds || d.Width != b.Width || d.Height != b.Height || d.MultiSampleType != D3DMULTISAMPLE_NONE)
++            return backbuffer_off(dev, "the back buffer drawn with a depth buffer of the game's own", rt_set);
++        own_ds = dev_ds = want_ds;
++        if (ms_ds) REL(ms_ds);
++        ms_ds = NULL;
++        void *o = NULL;
++        if (((HRESULT (*)(void *, UINT, UINT, D3DFORMAT, D3DMULTISAMPLE_TYPE, DWORD, BOOL, void **, HANDLE *))VT(dev)[29])(
++                dev, d.Width, d.Height, d.Format, (D3DMULTISAMPLE_TYPE)level, 0, FALSE, &o, NULL) < 0 || !o)
++            return backbuffer_off(dev, "no twin for the game's own depth buffer", rt_set);
++        ms_ds = o;
++        LOG(LOG_ALWAYS, "antialiasing %dx: the game's own depth buffer followed (%ux%u, format %u)", level, d.Width, d.Height, d.Format);
++    }
+     return bind(dev, bb ? twin_of(dev, dev_bb) : NULL, rt_set);
+ }
+ #endif
+@@ -304,9 +332,15 @@
+     if (PORT_D3D9_MSAA_BACKBUFFER && level && on != overlay) overlay_set(dev, on);
+ }
+ 
++/* port.h's PORT_D3D9_MSAA_FORCE 1: the game turns multisampling off because it asked for none itself (Vampire:
++   Bloodlines, whose own setting is out of reach); its FALSE says nothing about our twin */
++#ifndef PORT_D3D9_MSAA_FORCE
++#define PORT_D3D9_MSAA_FORCE 0
++#endif
+ uint32_t msaa_render_state(uint32_t state, uint32_t value)
+ {
+     (void)state;
++    if (PORT_D3D9_MSAA_FORCE) value = TRUE;
+     game_msaa = value;
+     return overlay ? FALSE : value;
+ }

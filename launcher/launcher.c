@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #define EXE ""
 #define TARGET "x86_64-linux-gnu.2.31"
 #define PYTHON "python/bin/python3.14"
@@ -100,8 +101,19 @@ static void make_dirs(const char *p)
 
 static SDL_EnumerationResult remove_entry(void *ud, const char *dir, const char *name);
 
+static int is_link(const char *p)
+{
+    struct stat s;
+    return !lstat(p, &s) && S_ISLNK(s.st_mode);
+}
+
+/* a link goes, never what it points to: that may be the player's own copy of the game */
 static void remove_tree(const char *p)
 {
+    if (is_link(p)) {
+        SDL_RemovePath(p);
+        return;
+    }
     SDL_EnumerateDirectory(p, remove_entry, NULL);
     SDL_RemovePath(p);
 }
@@ -112,7 +124,7 @@ static SDL_EnumerationResult remove_entry(void *ud, const char *dir, const char 
     char p[1024];
     SDL_PathInfo i;
     SDL_snprintf(p, sizeof p, "%s%s", dir, name);   /* (dir ends in a separator) */
-    if (SDL_GetPathInfo(p, &i) && i.type == SDL_PATHTYPE_DIRECTORY)
+    if (!is_link(p) && SDL_GetPathInfo(p, &i) && i.type == SDL_PATHTYPE_DIRECTORY)
         remove_tree(p);
     else
         SDL_RemovePath(p);
@@ -243,20 +255,62 @@ static int game_installed(void)
     return is_game_folder(g) && has_patch(g) && child_ci(g, "vtmb-start.exe", e, sizeof e);
 }
 
+/* p (its links followed) is folder dir or in it */
+static int is_inside(const char *p, const char *dir)
+{
+    size_t n = SDL_strlen(dir);
+    return !SDL_strncmp(p, dir, n) && (!p[n] || p[n] == '/');
+}
+
+static SDL_EnumerationResult any_cb(void *ud, const char *dir, const char *name)
+{
+    (void)dir, (void)name;
+    *(int *)ud = 1;
+    return SDL_ENUM_SUCCESS;
+}
+
+/* game/ may be deleted for a new copy: it is a link, empty, or one that this setup made */
+static int game_is_ours(const char *g)
+{
+    char e[1024];
+    int any = 0;
+    if (is_link(g))
+        return 1;
+    SDL_EnumerateDirectory(g, any_cb, &any);
+    return !any || child_ci(g, "vtmb-start.exe", e, sizeof e);
+}
+
 /* the game's folder and the patch into game/ (tools/install.py) */
 static int install(const char *src)
 {
     char g[1024];
     path(g, sizeof g, user, "game");
+    char *real_src = realpath(src, NULL), *real_patch = patch[0] ? realpath(patch, NULL) : NULL;
+    char *real_g = is_link(g) ? NULL : realpath(g, NULL);
+    int own = real_g && ((real_src && is_inside(real_src, real_g)) || (real_patch && is_inside(real_patch, real_g)));
+    static char from[1024];             /* (its links followed: game/ itself may be one, and goes) */
+    SDL_strlcpy(from, real_src ? real_src : src, sizeof from);
+    if (real_patch)
+        SDL_strlcpy(patch, real_patch, sizeof patch);
+    free(real_src), free(real_patch), free(real_g);
+    if (own) {
+        say("Choose another folder", "That one is the port's own copy (or in it), which this setup replaces. Choose the game's own folder.");
+        return 0;
+    }
+    if (!game_is_ours(g)) {
+        char m[1200];
+        SDL_snprintf(m, sizeof m, "This setup did not make %s, so it leaves it alone. Move it somewhere else, then try again.", g);
+        say("There is a folder in the way", m);
+        return 0;
+    }
     say("Copying the game's files", "from your copy and the Unofficial Patch (nothing in them is run, only read)");
     set_progress(-1);
     remove_tree(g);                     /* (an older copy; saved games are kept elsewhere) */
     char inno[1024];
     path(inno, sizeof inno, bundle, "innoextract" EXE);
-    const char *args[] = {src, "--to", g, "--innoextract", inno, "--edition", editions[start_with], patch[0] ? "--patch" : NULL, patch, NULL};
+    const char *args[] = {from, "--to", g, "--innoextract", inno, "--edition", editions[start_with], patch[0] ? "--patch" : NULL, patch, NULL};
     int code = run_tool("install.py", args);
-    if (code != 0) {
-        remove_tree(g);
+    if (code != 0) {                    /* (install.py leaves no game/ then) */
         say(code == 2 ? "This isn't the version the port knows" : "Could not copy the game's files", last_output);
         return 0;
     }

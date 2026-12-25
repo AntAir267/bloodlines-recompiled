@@ -80,10 +80,13 @@ SITE_HOOKS = {
     0x46dbc4e: ('wolf_trace', []),
     0x46dbd2f: ('wolf_trace', []),
     0x457e840: ('wolf_ground', []),
+    0x3c71ce0: ('sign_text', []),
+    0x3c71f8b: ('sign_text', []),
     0x2007a440: ('proj_aspect', [0x2007a452]),
     0x200fc8a7: ('any_mode', [0x200fc8cb]),
     0x200fc8f8: ('own_modes', []),
     0x3d9b8cd: ('figure_width', []),
     0x3d9b8eb: ('figure_place', []),
     0x3da1fcd: ('hor_plus', [0x3da1fe3]),
+    0x3db06c3: ('cinematic_bars', []),
 }

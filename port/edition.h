@@ -8,3 +8,6 @@ const char *edition_folder(void);
 const char *edition_args(void);                 /* the program's arguments */
 void edition_install(void);
 void edition_frame(CPU *c);
+void commands_frame(CPU *c, unsigned long frame);
+int edition_page(void);                         /* one of them is open */
+int edition_back(void);                         /* B on one of the menu's pages of ours: 1, back to the menu */

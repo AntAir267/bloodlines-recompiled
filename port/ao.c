@@ -150,6 +150,10 @@ static void init(void)
     if (base.on) LOG(LOG_ALWAYS, "ambient occlusion on");
 }
 
+/* the menu's switch (port/edition.c) */
+int ao_on(void) { init(); return base.on && !failed; }
+void ao_set(int on) { init(); base.on = on; }
+
 static void release_targets(void)
 {
     REL(depth_surf); REL(depth_tex); REL(lin_surf); REL(lin_tex); REL(copy_surf); REL(copy_tex);

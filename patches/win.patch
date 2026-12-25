@@ -1,0 +1,48 @@
+--- a/win.c	2026-12-24 13:18:12.887001970 -0700
++++ b/win.c	2026-12-24 13:18:12.902004400 -0700
+@@ -398,6 +398,21 @@
+     return d && !strcmp(d, "offscreen");
+ }
+ 
++/* A full-screen window's size is its screen's: the screen of that size (0: none; two of one size are alike
++   here). Within 2 pixels: a scaled screen's desktop size is rounded (2560x1599 for a 2560x1600 one at 1.75x).
++   The probe window's own size is no screen's (1276x716), so an answer here means full screen took effect. */
++static int is_screen_size(int w, int h)
++{
++    int n = 0, hit = 0;
++    SDL_DisplayID *ids = SDL_GetDisplays(&n);
++    for (int i = 0; ids && i < n && !hit; i++) {
++        const SDL_DisplayMode *m = SDL_GetDesktopDisplayMode(ids[i]);
++        hit = m && abs((int)lroundf(m->w * m->pixel_density) - w) <= 2 && abs((int)lroundf(m->h * m->pixel_density) - h) <= 2;
++    }
++    SDL_free(ids);
++    return hit;
++}
++
+ static void desktop_probe(void)
+ {
+     if (host_no_screen()) {
+@@ -412,7 +427,7 @@
+     }
+     if (window)
+         goto measure;
+-    window = SDL_CreateWindow(PORT_TITLE, 1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_VULKAN |
++    window = SDL_CreateWindow(PORT_TITLE, 1276, 716, SDL_WINDOW_RESIZABLE | SDL_WINDOW_VULKAN |
+                               SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+     if (!window)
+         fatal("SDL_CreateWindow: %s", SDL_GetError());
+@@ -440,9 +455,13 @@
+             SDL_GetWindowSizeInPixels(window, &desk_w, &desk_h);
+             if (!fullscreen || (screen_of_window(&sw, &sh) && desk_w == sw && desk_h == sh))
+                 break;
++            /* (SDL's screen for the window can be the wrong one, on Wayland with several: a game drew at a
++               laptop panel's 16:10 on a 16:9 monitor [verified: Bloodlines on a handheld PC, 2026-12-24]) */
++            if (i >= 6 && is_screen_size(desk_w, desk_h))
++                break;
+             SDL_Delay(16);
+         }
+-        if (fullscreen && screen_of_window(&sw, &sh) && (desk_w != sw || desk_h != sh)) {
++        if (fullscreen && !is_screen_size(desk_w, desk_h) && screen_of_window(&sw, &sh) && (desk_w != sw || desk_h != sh)) {
+             LOG(LOG_ALWAYS, "screen: the full-screen window is %dx%d, its screen %dx%d: the screen's taken",
+                 desk_w, desk_h, sw, sh);
+             desk_w = sw;

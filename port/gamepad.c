@@ -153,7 +153,9 @@ void port_pad_frame(unsigned long frame)
                 int dot = menus_trait();        /* on a trait, A and X buy and take back a dot */
                 if (dot && st.button[PAD_A] && !was.button[PAD_A]) menus_dot(1);
                 if (dot && st.button[PAD_X] && !was.button[PAD_X]) menus_dot(0);
-                want[LMB] = (st.button[PAD_A] && !dot) | menus_tap(), want[RMB] = st.button[PAD_X] && !dot;
+                int name = menus_name();
+                if (name && st.button[PAD_A] && !was.button[PAD_A]) menus_name_next();
+                want[LMB] = (st.button[PAD_A] && !dot && !name) | menus_tap(), want[RMB] = st.button[PAD_X] && !dot;
             }
             if (st.button[PAD_B] || st.button[PAD_START]) {
                 if (!was.button[PAD_B] && !was.button[PAD_START]) closed = menus_back();

@@ -15,6 +15,9 @@
 #define PORT_CMDLINE_ARGS ""
 /* a back buffer of another shape than the window is shown centred, not stretched */
 #define PORT_D3D9_KEEP_ASPECT 1
+/* option antialiasing = 2x | 4x | 8x: the game draws its world straight into the back buffer */
+#define PORT_D3D9_MSAA_BACKBUFFER 1
+#define PORT_D3D9_MSAA_FORCE 1       /* the game turns multisampling off for itself: ours goes on */
 /* full screen (borderless) until the player picks a window with Alt+Enter */
 #define PORT_DEFAULT_DISPLAY "fullscreen"
 #define PORT_VOLUME_LABEL "BLOODLINES"

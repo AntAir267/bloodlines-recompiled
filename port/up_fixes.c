@@ -172,7 +172,7 @@ static uint32_t wolf_cache, wolf_cache_idx = ~0u, wolf_cache_serial;
 static uint32_t wolf_filter;
 
 /* g_pEntityList's entries: 0x2000 of {?, entity, serial}; a handle is serial << 13 | index */
-static uint32_t ent_entry(uint32_t i) { return R32(R32(V(0x10566458))) + i * 12; }
+static uint32_t ent_entry(uint32_t i) { return R32(V(0x10566458)) + i * 12; }   /* [verified: vampire.dll 0x10027793] */
 
 static uint32_t from_handle(uint32_t h)
 {
@@ -221,7 +221,14 @@ uint32_t site_wolf_watch(CPU *c)
 {
     PATCH_ONLY;
     uint32_t player = c->ebp, shadow = player ? shadow_of(player) : 0;
-    if (!on_observatory() || !shadow) { wolf_reset(); return 0; }
+    static int told;
+    if (!told && player && on_observatory()) {      /* once: the entity list can be read, the player is in it */
+        uint32_t i = 0;
+        while (i < 0x2000 && R32(ent_entry(i) + 4) != player) i++;
+        told = 1;
+        LOG(LOG_ALWAYS, "werewolf fix: ready, the player is entity %d", i < 0x2000 ? (int)i : -1);
+    }
+    if (!on_observatory() || !shadow || port_getenv("NO_WOLF_FIX")) { wolf_reset(); return 0; }
     if (!(wolf_cache && wolf_cache_idx < 0x2000 && R32(ent_entry(wolf_cache_idx) + 4) == wolf_cache &&
           R32(ent_entry(wolf_cache_idx) + 8) == wolf_cache_serial && is_werewolf(wolf_cache))) {
         wolf_cache = 0, wolf_cache_idx = ~0u, wolf_cache_serial = 0;
@@ -239,6 +246,7 @@ uint32_t site_wolf_watch(CPU *c)
     wolf_hshadow = R32(player + 0x1db0);
     wolf_hwolf = wolf_cache_serial << 13 | wolf_cache_idx;
     if (wolf_hplayer == ~0u || from_handle(wolf_hwolf) != wolf_cache) { wolf_reset(); return 0; }
+    if (wolf_wolf != wolf_cache) LOG(LOG_ALWAYS, "werewolf fix: watching %x, its frenzied prey %x and shadow %x", wolf_cache, player, shadow);
     wolf_player = player, wolf_shadow = shadow, wolf_wolf = wolf_cache;
     return 0;
 }
@@ -271,7 +279,10 @@ uint32_t site_wolf_trace(CPU *c)
     memcpy(s, gptr(sp), 8), memcpy(w, gptr(wp), 8);
     float dx = s[0] - w[0], dy = s[1] - w[1];
     if (!(sqrtf(dx * dx + dy * dy) < 160.0f) || shadow_of(wolf_player) != wolf_shadow || !R32(vt + 4)) return 0;
-    if (!wolf_filter) wolf_filter = galloc(24);
+    if (!wolf_filter) {
+        wolf_filter = galloc(24);
+        LOG(LOG_ALWAYS, "werewolf fix: the werewolf's way is checked against the shadow, not the body");
+    }
     /* a vtable {ShouldHitEntity, the inner GetTraceType}, then the filter: vtable, pass, 0, inner */
     W32(wolf_filter, thunk_addr(wolf_should_hit, "wolf_should_hit"));
     W32(wolf_filter + 4, R32(vt + 4));

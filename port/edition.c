@@ -17,6 +17,7 @@
 #include "bases.h"
 #include "options.h"
 #include "edition.h"
+#include "up_options.h"
 
 #define CL(a) AT_CLIENT(a)
 
@@ -61,26 +62,107 @@ const char *edition_args(void)
    items' numbers for where the game is, 0x10065EB0 (number) an item's text (in the buffer 0x103EF048, 64 bytes),
    0x10067610 (number) takes a press. +0x170 the buttons, +0x17C how many, +0x2E8 the item that is being done (-1
    none). 0 to 11 are the game's own items (10 quits); its table of button names holds up to 23. */
-enum { M_QUIT = 10, M_EDITION = 12, M_FIRST = 13, M_BACK = M_FIRST + ED_COUNT };
+enum { M_QUIT = 10, M_RETURN = 9, M_EDITION = 12, M_PATCH, M_PICTURE, M_LINE = 12, M_LINES = 11 };
 #define F_ITEMS_MAIN CL(0x1028837C)             /* the list outside a level: New Game, Load Game, Options, Quit */
-static int choosing;                            /* the editions are what the menu shows */
+/* The port adds "Edition", "Patch Options" and "Enhancements" before Quit, or, in a level, the last two before
+   the way back to the main menu. Each opens a page in the menu's place, its lines on the numbers from 12 up. */
+enum { P_MAIN, P_EDITION, P_PATCH, P_PICTURE };
+static int page;
+static uint32_t menu_shown;                     /* CVMainMenu, once pressed */
 static uint32_t menu_again;                     /* the menu whose buttons are to be made anew */
+
+int ao_on(void);
+void ao_set(int on);
+
+/* the Plus patch's own settings (Bin/loader/vtmb-tweaks.ini) that the port has; they apply at once */
+static const struct { const char *name, *label; int inverted; } tweak[] = {
+    {"bNoCorpseDespawn", "Bodies Stay", 0},
+    {"bNPCsDropAllWeapons", "Enemies Drop All Weapons", 0},
+    {"bStackableWeapons", "Carry Spare Weapons", 0},
+    {"bNoTracers", "Bullet Tracers", 1},
+};
+enum { NTWEAK = sizeof tweak / sizeof *tweak };
+static int tweak_on(int i) { return up_option("vtmb-tweaks.ini", tweak[i].name, 0) != 0; }
+
+/* The picture's brightness: the game's cl_v_gamma (engine.dll's ConVar at 0x20A6B070, the one it stands for at +4, that one's number at +0x28), 1 to 3;
+   the display's gamma is 2.45 - (it - 1) / 2, so its default 1.5 is 2.2, the picture as it is [verified: disassembly
+   of 0x20071F10]. The game saves it itself. */
+static int brightness(void)                     /* 1 to 9; 3 the default */
+{
+    float g;
+    memcpy(&g, gptr(R32(AT_ENGINE(0x20A6B074)) + 0x28), 4);
+    return g > 3 ? 9 : g > 1 ? 1 + (int)((g - 1) * 4 + 0.5f) : 1;
+}
+static void command(CPU *c, const char *s)      /* the client's engine->ClientCmd (its slot 28; 27 goes to the server) */
+{
+    static uint32_t buf;
+    uint32_t e = R32(CL(0x104A57D4));
+    if (!buf) buf = galloc(128);
+    snprintf(gptr(buf), 128, "%s", s);
+    c->ecx = e;
+    guest_call(c, R32(R32(e) + 0x70), 1, buf);
+}
+
+/* VTMB_CMD="300:play a.wav;400:...": console commands at frames, for tests */
+void commands_frame(CPU *c, unsigned long frame)
+{
+    static const char *p;
+    static int read;
+    if (!read) read = 1, p = port_getenv("CMD");
+    while (p && *p) {
+        char *e;
+        unsigned long at = strtoul(p, &e, 10);
+        if (at > frame || *e != ':') return;
+        size_t n = strcspn(++e, ";");
+        char b[120];
+        snprintf(b, sizeof b, "%.*s\n", (int)(n < 110 ? n : 110), e);
+        LOG(LOG_ALWAYS, "command: %s", b);
+        command(c, b);
+        p = e[n] ? e + n + 1 : NULL;
+    }
+}
+
+static int own_renderer(void) { return !strcasecmp(option_str("renderer", ""), "vulkan"); }
+
+/* a page's line: its text in b, 0 past the last */
+static int line(int pg, int i, char *b, size_t n)
+{
+    if (pg == P_EDITION) {
+        for (int k = 0; k < ED_COUNT; k++)
+            if (there[k] && !i--) { snprintf(b, n, "%s%s", ed[k].label, k == now ? " (playing)" : ""); return 1; }
+    } else if (pg == P_PATCH) {
+        if (i < NTWEAK) { snprintf(b, n, "%s: %s", tweak[i].label, tweak_on(i) != tweak[i].inverted ? "On" : "Off"); return 1; }
+        i -= NTWEAK;
+    } else if (pg == P_PICTURE) {
+        if (!i--) { snprintf(b, n, "Ambient Occlusion: %s", ao_on() ? "On" : "Off"); return 1; }
+        if (!i--) { snprintf(b, n, "Brightness: %d of 9%s", brightness(), brightness() == 3 ? " (normal)" : ""); return 1; }
+    }
+    if (i) return 0;
+    snprintf(b, n, "Back");
+    return 1;
+}
 
 static int menu_items(CPU *c)
 {
     static uint32_t list;
     uint32_t out = ARG(0);
+    char b[64];
     F_MENU_ITEMS_orig(c);                       /* (it has returned to its caller: eax the list) */
-    if (nthere < 2 || c->eax != F_ITEMS_MAIN || !out) { choosing = 0; return 1; }
-    if (!list) list = galloc(4 * 16);
-    uint32_t n = 0;
-    if (choosing) {
-        for (int i = 0; i < ED_COUNT; i++) if (there[i]) W32(list + 4 * n++, (uint32_t)(M_FIRST + i));
-        W32(list + 4 * n++, M_BACK);
+    int main = c->eax == F_ITEMS_MAIN;
+    if (!out || !c->eax || !R32(out)) { page = P_MAIN; return 1; }
+    if (!main && page == P_EDITION) page = P_MAIN;
+    if (!list) list = galloc(4 * 24);
+    uint32_t n = 0, old = c->eax;
+    if (page) {
+        while (n < M_LINES && line(page, (int)n, b, sizeof b)) W32(list + 4 * n, M_LINE + n), n++;
     } else {
         for (uint32_t i = 0; i < R32(out) && i < 12; i++) {
-            uint32_t it = R32(F_ITEMS_MAIN + 4 * i);
-            if (it == M_QUIT) W32(list + 4 * n++, M_EDITION);
+            uint32_t it = R32(old + 4 * i);
+            if (it == (main ? M_QUIT : M_RETURN)) {
+                if (main && nthere > 1) W32(list + 4 * n++, M_EDITION);
+                if (now == ED_PLUS) W32(list + 4 * n++, M_PATCH);
+                if (own_renderer()) W32(list + 4 * n++, M_PICTURE);
+            }
             W32(list + 4 * n++, it);
         }
     }
@@ -92,10 +174,10 @@ static int menu_items(CPU *c)
 static int menu_label(CPU *c)
 {
     uint32_t it = ARG(0), buf = CL(0x103EF048);
-    if (it < M_EDITION || it > M_BACK) return 0;
-    if (it == M_EDITION) snprintf(gptr(buf), 64, "Edition");
-    else if (it == M_BACK) snprintf(gptr(buf), 64, "Back");
-    else snprintf(gptr(buf), 64, "%s%s", ed[it - M_FIRST].label, (int)it - M_FIRST == now ? " (playing)" : "");
+    if (it < M_LINE || it >= M_LINE + M_LINES) return 0;
+    if (page) line(page, (int)it - M_LINE, gptr(buf), 64);
+    else if (it == M_EDITION) snprintf(gptr(buf), 64, "Edition: %s", now == ED_PLUS ? "Plus" : now == ED_BASIC ? "Basic" : "Original");
+    else snprintf(gptr(buf), 64, it == M_PATCH ? "Patch Options" : "Enhancements");
     api_return(c, buf, 1);
     return 1;
 }
@@ -103,24 +185,50 @@ static int menu_label(CPU *c)
 static int menu_press(CPU *c)
 {
     uint32_t it = ARG(0), menu = c->ecx;
-    if (it < M_EDITION || it > M_BACK) return 0;
+    char b[64];
+    if (it < M_LINE || it >= M_LINE + M_LINES) return 0;
+    menu_shown = menu;
     if (R32(menu + 0x2e8) == 0xffffffffu && !menu_again) {
-        int to = (int)it - M_FIRST;
-        if (it != M_EDITION && it != M_BACK && to != now) {
-            option_set("edition", ed[to].key);
-            if (options_save()) {
-                LOG(LOG_ALWAYS, "edition: %s from now on; starting again", ed[to].key);
-                restart = 1;
-                W32(c->esp + 4, M_QUIT);
-                return 0;                       /* the game's own Quit */
+        int i = (int)it - M_LINE;
+        if (!page) page = it == M_EDITION ? P_EDITION : it == M_PATCH ? P_PATCH : P_PICTURE;
+        else if (line(page, i, b, sizeof b) && !strcmp(b, "Back")) page = P_MAIN;
+        else if (page == P_EDITION) {
+            int to = 0;
+            for (int k = i; to < ED_COUNT && !(there[to] && !k--); ) to++;
+            if (to < ED_COUNT && to != now) {
+                option_set("edition", ed[to].key);
+                if (options_save()) {
+                    LOG(LOG_ALWAYS, "edition: %s from now on; starting again", ed[to].key);
+                    restart = 1;
+                    W32(c->esp + 4, M_QUIT);
+                    return 0;                   /* the game's own Quit */
+                }
             }
+            page = P_MAIN;
+        } else if (page == P_PATCH && i < NTWEAK) {
+            char key[80];
+            snprintf(key, sizeof key, "patch.%s", tweak[i].name);
+            option_set(key, tweak_on(i) ? "off" : "on");
+            options_save();
+            up_options_changed();
+        } else if (page == P_PICTURE && i == 1) {
+            snprintf(b, sizeof b, "cl_v_gamma %.2f\n", 1 + brightness() % 9 * 0.25);
+            command(c, b);
+        } else if (page == P_PICTURE) {
+            ao_set(!ao_on());
+            option_set("ao", ao_on() ? "on" : "off");
+            options_save();
         }
-        choosing = it == M_EDITION;
         menu_again = menu;                      /* (not here: the pressed button is still at work) */
     }
     api_return(c, 0, 1);
     return 1;
 }
+
+int edition_page(void) { return page; }
+
+/* B: back from a page of ours */
+int edition_back(void) { if (!page) return 0; page = P_MAIN; menu_again = menu_shown; return menu_again != 0; }
 
 static void menu_call(CPU *c, uint32_t fn, uint32_t self, int n, uint32_t a)
 {

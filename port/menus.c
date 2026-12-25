@@ -55,6 +55,9 @@ static uint32_t under(CPU *c, uint32_t surf, int x, int y)
     return 0;
 }
 
+/* a dot is square, give or take its scaling: 30 by 29 at 2560x1440 */
+static int squarish(uint32_t vp) { return abs(VP_WIDE(vp) - VP_TALL(vp)) <= 2 + VP_TALL(vp) / 16; }
+
 /* controls the highlight stops at; the ones left out have a button of their own (B closes a window, LB and RB
    turn the wheel) or are part of one that is in */
 static int pickable(uint32_t vp)
@@ -72,7 +75,7 @@ static int pickable(uint32_t vp)
         return !strcmp(cls, "TextEntry@vgui2") && VP_PARENT(vp) && !strcmp(panel_class(VP_PARENT(vp)), "CharEditPanel");
     }
     /* a trait's dots: its name beside them is the one stop */
-    if (!strcmp(cls, "VHButton") && VP_WIDE(vp) == VP_TALL(vp)) return 0;
+    if (!strcmp(cls, "VHButton") && squarish(vp)) return 0;
     for (size_t i = 0; i < sizeof yes / sizeof *yes; i++) if (panel_is(vp, yes[i])) return 1;
     return 0;
 }
@@ -230,7 +233,9 @@ void menus_step(int dx, int dy)
             int aside = dx ? gap(f.y0, f.y1, t.y0, t.y1) : gap(f.x0, f.x1, t.x0, t.x1);
             int off = dx ? abs((t.y0 + t.y1) - (f.y0 + f.y1)) / 2 : abs((t.x0 + t.x1) - (f.x0 + f.x1)) / 2;
             if (pass ? (dx || ahead >= 0) : ahead <= 2) continue;
-            long d = ahead + 4l * aside + off / 4;
+            /* (sideways, one on the same line first: from the sheet's Cancel, Left went to Auto-Spend above and never to
+               Accept, run 20261224-131919-503) */
+            long d = ahead + 4l * aside + off / 4 + (dx && aside ? 8l * (f.y1 - f.y0) : 0);
             if (best < 0 || d < near) best = i, near = d;
         }
     if (best >= 0) set_focus(best);
@@ -263,6 +268,7 @@ int menus_back(void)
         tap = 4;
         return 1;
     }
+    if (!options && !menus_naming_key() && edition_back()) return 1;
     if (!options || menus_naming_key()) return 0;
     back = 1;
     return 1;
@@ -295,6 +301,38 @@ static int trait_value(uint32_t name)           /* -1: not found */
     return -1;
 }
 
+/* The character's name: the sheet's Accept wants one ("You have not named your character yet": 0x10174370, the field
+   at 0x105FB120 still says Unnamed), and a controller cannot type. A on the field puts in the next of these, and
+   going to Accept (the page's +0x2D4) the first of them if there is none. The field's text: +0x1B0 (buffer) and
+   +0x1E4 [verified: their calls in 0x10174370 and the sheet's maker 0x10172900's SetText(name)] */
+static int name_next;
+#define NAME_FIELD R32(AT_CLIENT(0x105FB120))
+int menus_name(void) { return focus >= 0 && NAME_FIELD && VP_CLIENT(item[focus].vp) == NAME_FIELD; }
+void menus_name_next(void) { name_next = 1; }
+
+static void names(CPU *c)
+{
+    static const char *const name[] = {"Fledgling", "Ash", "Raven", "Morgan", "Sable", "Quinn", "Vesper", "Rook", "Jade", "Lennox", "Blair", "Onyx"};
+    static uint32_t buf;
+    static unsigned at;
+    if (focus < 0 || !NAME_FIELD) return;
+    int mine = menus_name(), accept = last_in && !strcmp(panel_class(last_in), "CharEditStatsPanel") &&
+                                      R32(VP_CLIENT(last_in) + 0x2d4) == VP_CLIENT(item[focus].vp);
+    if (!(mine && name_next) && !accept) { name_next = 0; return; }
+    if (!buf) buf = galloc(128);
+    W8(buf, 0);
+    CALL(c, NAME_FIELD, 0x1b0, 0, buf, 128);
+    if (accept && strcasecmp(gstr(buf), "Unnamed")) return;
+    for (unsigned i = 0; i < sizeof name / sizeof *name; i++) if (!strcmp(gstr(buf), name[i])) at = i + 1;
+    /* (+0x1E4 types it in at the cursor: the old one emptied first. +0x58 its length, +0x70 the cursor, +0x9C the
+       selection, +0xD0 the scroll [verified: 0x101B0390, 0x101B0160; without it "UnnamedFledgling"]) */
+    W32(NAME_FIELD + 0x58, 0), W32(NAME_FIELD + 0x70, 0), W32(NAME_FIELD + 0x9c, 0xffffffffu), W32(NAME_FIELD + 0xd0, 0);
+    strcpy(gptr(buf), name[accept ? 0 : at % (sizeof name / sizeof *name)]);
+    LOG(LOG_ALWAYS, "controller: the character's name: %s", gstr(buf));
+    CALL(c, NAME_FIELD, 0x1e4, buf);
+    name_next = 0;
+}
+
 static void find_dots(void)
 {
     dots.n = 0, dots.x[0] = dots.x[1] = -1;
@@ -306,7 +344,7 @@ static void find_dots(void)
         uint32_t next = 0;
         for (uint32_t i = 0; i < VP_NCHILD(last_in) && i < 512; i++) {
             uint32_t k = VP_CHILD(last_in, i);
-            if (!VP_VISIBLE(k) || VP_WIDE(k) != VP_TALL(k) || strcmp(panel_class(k), "VHButton") || VP_X(k) < from ||
+            if (!VP_VISIBLE(k) || !squarish(k) || strcmp(panel_class(k), "VHButton") || VP_X(k) < from ||
                 VP_Y(k) > mid || VP_Y(k) + VP_TALL(k) < mid || (next && VP_X(k) >= VP_X(next))) continue;
             next = k;
         }
@@ -350,17 +388,81 @@ static void fill(CPU *c, uint32_t surf, int x0, int y0, int x1, int y1)
 }
 
 /* CSignUI: a note to read or the tutorial's "left-click to continue" (one panel, made once, shown at need) */
-static uint32_t find_note(uint32_t vp, int depth)
+static uint32_t find_panel(uint32_t vp, const char *cls, int depth)
 {
-    if (!strcmp(panel_class(vp), "CSignUI")) return vp;
+    if (!strcmp(panel_class(vp), cls)) return vp;
     uint32_t r = 0;
-    for (uint32_t i = 0; depth < 6 && !r && i < VP_NCHILD(vp) && i < 512; i++) r = find_note(VP_CHILD(vp, i), depth + 1);
+    for (uint32_t i = 0; depth < 6 && !r && i < VP_NCHILD(vp) && i < 512; i++) r = find_panel(VP_CHILD(vp, i), cls, depth + 1);
     return r;
+}
+
+/* The character sheet's "Skip Intro" tick (the page's +0x2E8; there once a save exists) is placed at 800,527, 208 by 27,
+   in the screen's own pixels, where everything beside it is scaled from 1024 by 768 [verified: 0x1017F340 against
+   0x1017C7C0]: over the abilities and cut short on any larger screen. Placed as the others are. */
+static void skip_intro_place(CPU *c, uint32_t root)
+{
+    static uint32_t placed;
+    uint32_t page = find_panel(root, "CharEditStatsPanel", 0), tick = page ? R32(VP_CLIENT(page) + 0x2e8) : 0;
+    if (!tick || tick == placed) return;
+    placed = tick;
+    uint32_t w = (uint32_t)VP_WIDE(root), h = (uint32_t)VP_TALL(root);
+    c->ecx = tick;
+    guest_call(c, AT_CLIENT(0x101A9950), 4, 800 * w / 1024, 527 * h / 768, 208 * w / 1024, 27 * h / 768);
 }
 
 void python_frame(CPU *c, unsigned long frame);  /* up_python.c */
 
+/* The main menu's lines start at a fixed place and are a fixed way apart (0x100660E0), room for six: with ours the last
+   ones (Quit) fell off the screen. More than fit are set closer together. */
+static void menu_fit(CPU *c, uint32_t root)
+{
+    uint32_t menu = find_panel(root, "CVMainMenu", 0), v[24];
+    int n = 0;
+    if (!menu || !VP_VISIBLE(menu)) return;
+    for (uint32_t i = 0; i < VP_NCHILD(menu) && n < 24; i++)
+        if (!strcmp(panel_class(VP_CHILD(menu, i)), "CVMenuButton")) v[n++] = VP_CHILD(menu, i);
+    if (n < 2) return;
+    for (int i = 1; i < n; i++)                 /* from the top */
+        for (int k = i; k > 0 && VP_Y(v[k]) < VP_Y(v[k - 1]); k--) { uint32_t t = v[k]; v[k] = v[k - 1], v[k - 1] = t; }
+    int top = VP_Y(v[0]) - VP_Y(menu), end = VP_TALL(root) * 95 / 100, tall = VP_TALL(v[n - 1]);
+    if (VP_Y(v[n - 1]) + tall <= end || top + n * 8 >= end) return;
+    int step = (end - top) / n;
+    for (int i = 0; i < n; i++) {
+        c->ecx = VP_CLIENT(v[i]);
+        guest_call(c, AT_CLIENT(0x101A98F0), 2, (uint32_t)VP_WIDE(v[i]), (uint32_t)step);       /* SetSize */
+        c->ecx = VP_CLIENT(v[i]);
+        guest_call(c, AT_CLIENT(0x101A9890), 2, (uint32_t)(VP_X(v[i]) - VP_X(menu)), (uint32_t)(top + step * i));   /* SetPos */
+    }
+}
+
 /* CFocusOverlayPanel::Paint (engine.dll; a debugging aid, over the whole screen and everything on it) */
+/* CViewRender::DrawCinematicBars asks its mesh for one quad and then writes four (two for each bar), so the last
+   three lie in vertices the next mesh may write over, or that a lock's range leaves out: the lower bar came and went
+   [verified: disassembly of client.dll 0x101A067C-0x101A06C3; frames 2100-2130 of a run on the real clock]. The
+   original's own bug. The call CMeshBuilder::Begin(mesh, 7 quads, 1): 4. */
+uint32_t site_cinematic_bars(CPU *c)
+{
+    if (R32(c->esp) == 7 && R32(c->esp + 4) == 1) W32(c->esp + 4, 4);
+    return 0;
+}
+
+/* VTMB_BARS=1: what the cutscene's black bars are drawn from (CViewRender::DrawCinematicBars, 0x101A03A0), logged when
+   it changes: the wanted strength (CInput +0x100), the drawn one (CViewRender +0x450), the player's start and length */
+static void bars_log(void)
+{
+    static int on = -1;
+    static uint32_t was[4];
+    if (on < 0) on = port_getenv("BARS") != NULL;
+    uint32_t in = on ? R32(AT_CLIENT(0x1027BA58)) : 0, pl = on ? R32(AT_CLIENT(0x104A0D50)) : 0, now[4];
+    if (!in || !pl) return;
+    now[0] = R32(in + 0x100), now[1] = R32(AT_CLIENT(0x105FBF38) + 0x450), now[2] = R32(pl + 0x114), now[3] = R32(pl + 0x118);
+    if (!memcmp(now, was, sizeof now)) return;
+    memcpy(was, now, sizeof now);
+    float f[4];
+    memcpy(f, now, sizeof f);
+    LOG(LOG_ALWAYS, "bars: want %g drawn %g from %g for %g", f[0], f[1], f[2], f[3]);
+}
+
 static int overlay_paint(CPU *c)
 {
     uint32_t surf = SURFACE, root = panels_root();
@@ -369,6 +471,8 @@ static int overlay_paint(CPU *c)
     uint32_t ecx = c->ecx;
     python_frame(c, panels_now);
     edition_frame(c);
+    bars_log();
+    commands_frame(c, panels_now);
     cursor_shown = method(c, surf, S_CURSOR, 0, NULL) & 0xff;
     if (pad_prompts() != pad_used) {        /* a controller, or else the mouse or keyboard, was used last */
         pad_used = pad_prompts();
@@ -389,7 +493,11 @@ static int overlay_paint(CPU *c)
     static uint32_t note_root;
     static unsigned long look;
     if (note_root != root) note_root = root, note = 0;
-    if (!note && look++ % 30 == 0) note = find_note(root, 0);
+    if (look++ % 30 == 0) {
+        if (!note) note = find_panel(root, "CSignUI", 0);
+        if (cursor_shown) skip_intro_place(c, root);
+    }
+    if (cursor_shown) menu_fit(c, root);
     nitem = 0;
     box = 0;
     if (pad_used && !host_mouse_recentred() && menus_mode() != MODE_ANSWERS && menus_mode() != MODE_NOTE) {
@@ -412,6 +520,14 @@ static int overlay_paint(CPU *c)
         focus = -1;
         last.vp = 0;
         dots.n = dot_back = 0;
+    }
+    if (pad_used) {
+        names(c);
+        int tabs = 0;
+        for (int i = 0; i < nitem; i++) tabs += panel_is(item[i].vp, "PageTab@vgui2");
+        const char *cls = focus >= 0 && last_in ? panel_class(last_in) : "";
+        prompts_paint(c, surf, VP_WIDE(root), VP_TALL(root), focus >= 0 ? VP_CLIENT(item[focus].vp) : 0, tabs > 1, !strcmp(cls, "CVMainMenu") && !edition_page(),
+                      focus >= 0 && panel_is(item[focus].vp, "Slider@vgui2"));
     }
     c->ecx = ecx;
     return 0;

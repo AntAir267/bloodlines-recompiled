@@ -1,0 +1,26 @@
+--- a/vk_core.c	2026-12-24 13:18:12.887046183 -0700
++++ b/vk_core.c	2026-12-24 13:18:12.902205616 -0700
+@@ -1081,8 +1081,22 @@
+         VkImage sc = R.sc_images[idx];
+         if (have == 1)
+             vk_image_layout(cb, sc, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1);
++        int32_t x0 = 0, y0 = 0, x1 = (int32_t)R.sc_w, y1 = (int32_t)R.sc_h;
++#ifdef PORT_D3D9_KEEP_ASPECT
++        /* the picture in its own shape, centred, black beside it (d3d9.c present_dest, for the other renderer);
++           under 1% off fills the window */
++        double ww = (double)R.sc_h * bw / bh, hh = (double)R.sc_w * bh / bw;
++        if (ww < R.sc_w * 0.99) x0 = (int32_t)((R.sc_w - ww) / 2), x1 = (int32_t)R.sc_w - x0;
++        else if (hh < R.sc_h * 0.99) y0 = (int32_t)((R.sc_h - hh) / 2), y1 = (int32_t)R.sc_h - y0;
++        if (x0 || y0) {
++            VkClearColorValue black = {{0, 0, 0, 1}};
++            VkImageSubresourceRange all = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
++            vkCmdClearColorImage(cb, sc, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
++            vk_image_layout(cb, sc, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1);
++        }
++#endif
+         VkImageBlit bl = {{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {(int32_t)bw, (int32_t)bh, 1}},
+-                          {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {(int32_t)R.sc_w, (int32_t)R.sc_h, 1}}};
++                          {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{x0, y0, 0}, {x1, y1, 1}}};
+         vkCmdBlitImage(cb, bb, VK_IMAGE_LAYOUT_GENERAL, sc, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &bl,
+                        bw == R.sc_w && bh == R.sc_h ? VK_FILTER_NEAREST : VK_FILTER_LINEAR);
+         vk_image_layout(cb, sc, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, 1);

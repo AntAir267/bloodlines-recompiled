@@ -16,11 +16,15 @@ CF := -std=gnu11 -O1 -fno-strict-aliasing -frounding-math -w -DCPU_FAST_MEM \
       -Iport -I$(TK)/runtime/win32 -I$(TK)/runtime/cpu -I$(TK)/runtime/rewrite -I$(GEN) -I$(SDL3)/include \
       -I$(TK)/runtime/d3d9 -Ibuild/d3d9 -I$(DXVK)/include/dxvk -I$(TK)/runtime/vk9 -Ibuild/vk9 $(EXTRA_CFLAGS)
 
+# toolkit files with our changes (patches/), until a release has them
+PATCHED = d3d9_msaa win vk_core
+
 SRC_GEN = $(wildcard $(GEN)/*.c)
-SRC_RT  = $(wildcard $(TK)/runtime/win32/*.c $(TK)/runtime/rewrite/*.c) $(TK)/runtime/cpu/fpu.c $(TK)/runtime/music/mss32.c \
-          $(wildcard $(TK)/runtime/d3d9/*.c) $(wildcard $(TK)/runtime/vk9/*.c)
+SRC_RT  = $(filter-out %/d3d9_msaa.c %/win.c %/vk_core.c,$(wildcard $(TK)/runtime/win32/*.c $(TK)/runtime/rewrite/*.c) $(TK)/runtime/cpu/fpu.c $(TK)/runtime/music/mss32.c \
+          $(wildcard $(TK)/runtime/d3d9/*.c $(TK)/runtime/vk9/*.c))
 OBJS = $(patsubst $(GEN)/%.c,$(OBJ)/gen/%.o,$(SRC_GEN)) $(patsubst $(TK)/runtime/%.c,$(OBJ)/rt/%.o,$(SRC_RT)) $(OBJ)/d3d9_gen.o \
-       $(patsubst port/%.c,$(OBJ)/port/%.o,$(wildcard port/*.c)) $(OBJ)/post_shaders.o
+       $(patsubst port/%.c,$(OBJ)/port/%.o,$(wildcard port/*.c)) $(OBJ)/post_shaders.o \
+       $(PATCHED:%=$(OBJ)/patched/%.o)
 
 objs: $(OBJS)
 # everything but the translated game
@@ -42,6 +46,16 @@ build/d3d9/d3d9_gen.c: $(TK)/tools/d3d9/d3d9gen.py $(DXVK)/include/dxvk/d3d9.h
 	$(PY) $^ $@
 
 $(OBJ)/d3d9_gen.o: build/d3d9/d3d9_gen.c
+	@mkdir -p $(@D)
+	$(CC) $(CF) -c $< -o $@
+
+build/patched/d3d9_msaa.c: $(TK)/runtime/d3d9/d3d9_msaa.c
+build/patched/win.c: $(TK)/runtime/win32/win.c
+build/patched/vk_core.c: $(TK)/runtime/vk9/vk_core.c
+build/patched/%.c: patches/%.patch
+	@mkdir -p $(@D)
+	patch -s -o $@ $(filter %.c,$^) $<
+$(OBJ)/patched/%.o: build/patched/%.c build/d3d9/d3d9_gen.c
 	@mkdir -p $(@D)
 	$(CC) $(CF) -c $< -o $@
 
