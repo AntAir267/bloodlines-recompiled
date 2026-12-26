@@ -29,7 +29,7 @@ B=$STAGE/bundle; mkdir -p "$B/lib" "$B/include" "$B/builds" "$B/tools"
 "$Z" ar rcs "$B/lib/libruntime.a" $(find build/obj -name '*.o' ! -path 'build/obj/gen/*' | sort)
 cp "$SDL/lib/libSDL3.a" "$FF"/lib/lib{avformat,avcodec,swresample,avutil}.a "$B/lib/"
 cp $TK/runtime/cpu/*.h $TK/runtime/win32/runtime.h port/port.h "$B/include/"
-cp builds/vtmb.py builds/patch_plus_only.txt "$B/builds/"
+cp builds/vtmb.py builds/store.py builds/patch_plus_only.txt "$B/builds/"
 cp $TK/translator/*.py tools/install.py tools/startexe.py "$B/tools/"
 sha256sum build/gen/funcs.h | cut -c1-64 > "$B/FUNCS_SHA256"
 echo "== the launcher"

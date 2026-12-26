@@ -3,17 +3,18 @@
 
     tools/install.py GAME --patch PATCH [--edition original|basic|plus] [--to DIR] [--innoextract PATH] [--link]
 
-GAME is the folder where Vampire: The Masquerade - Bloodlines is installed (Steam, GOG or another
-copy of version 1.2). PATCH is the Unofficial Patch 12.0: its installer (VTMBup120.15.exe, unpacked
-with innoextract without running it) or the folder it was unpacked to. It may be left out when 12.0
-is already installed in GAME. Both are only read. The port can play the original game and both of the
+GAME is the folder where Vampire: The Masquerade - Bloodlines is installed: an unpatched Steam copy. Its own
+vampire.exe and vampire.dll must be the store's (builds/store.py, builds/vtmb.py), checked before anything else;
+old CD copies and folders the patch was installed into are refused. PATCH is the Unofficial Patch 12.0: its installer (VTMBup120.15.exe, unpacked
+with innoextract without running it) or the folder it was unpacked to. Both are only read. The port can play the original game and both of the
 patch's editions (Basic and Plus, its installer's choice), each from a folder of its own; a patch that is
 unpacked or installed already has only one of them. --edition is the one to start with (default basic); the
 game's main menu switches. DIR (default ~/.local/share/vtmb-native/game) gets
 the game with the patch on top; --link uses hard links instead of copies where it can.
 
 Every file that becomes part of the program is checked against builds/vtmb.py (SHA-256). Exit codes:
-0 ready, 2 a version we don't know, 1 anything else."""
+0 ready, 2 a version we don't know, 3 GAME is not an unpatched store copy, 1 anything else. --check only does
+GAME's check."""
 import argparse
 import hashlib
 import os
@@ -54,6 +55,25 @@ def find_ci(top, rel):
             return None
         p = os.path.join(p, hit)
     return p
+
+
+def not_a_store_copy(game):
+    """why GAME can't be used, or None: looked at as the player has it, before the patch's files go over it (the
+    patch brings a vampire.exe and a vampire.dll of its own)"""
+    if find_ci(game, 'Unofficial_Patch') or find_ci(game, 'Unofficial_Patch_Basic'):
+        return 'the Unofficial Patch is already in this folder'
+    known = runpy.run_path(os.path.join(ROOT, 'builds', 'store.py'))['VAMPIRE_EXE']
+    exes = [e for e in os.listdir(game) if e.lower() == 'vampire.exe']
+    if not exes:
+        return 'it has no vampire.exe'
+    if any(sha256(os.path.join(game, e)) not in known for e in exes):
+        return 'its vampire.exe is not the one Steam installs'
+    dll = next(m for m in runpy.run_path(os.path.join(ROOT, 'builds', 'vtmb.py'))['MODULES']
+               if m['file'].lower() == 'vampire/dlls/vampire.dll')
+    p = find_ci(game, dll['file'])
+    if not p or sha256(p) != dll['sha256']:
+        return 'its vampire.dll is not the one Steam installs'
+    return None
 
 
 def pick_edition(app, edition):
@@ -144,13 +164,23 @@ def main():
     ap.add_argument('--to', default=DEFAULT_TO)
     ap.add_argument('--innoextract')
     ap.add_argument('--link', action='store_true')
+    ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     game, to = (os.path.abspath(os.path.expanduser(p)) for p in (a.game, a.to))
     if not find_ci(game, 'Bin/engine.dll') or not find_ci(game, 'Vampire/pack000.vpk'):
         sys.exit(f'{game} is not the game\'s folder: no Bin/engine.dll and Vampire/pack000.vpk in it')
+    why = not_a_store_copy(game)
+    if why:
+        print(f'This version sets up from an unpatched Steam copy of the game: {why}. Install the game fresh from Steam and '
+              'choose that folder. CD and GOG copies are not supported yet. Nothing was changed.')
+        sys.exit(3)
+    if a.check:
+        return
+    if not a.patch:
+        sys.exit('the Unofficial Patch 12.0 is needed too: pass its installer with --patch')
     if os.path.exists(to) and os.listdir(to):
         sys.exit(f'{to} is not empty: remove it first (or pass --to)')
-    patch = os.path.abspath(os.path.expanduser(a.patch)) if a.patch else game
+    patch = os.path.abspath(os.path.expanduser(a.patch))
     tmp, new = None, to + '.new'
     os.makedirs(os.path.dirname(to), exist_ok=True)
     shutil.rmtree(new, ignore_errors=True)
@@ -168,8 +198,7 @@ def main():
             patch = split_editions(tmp)
         patch = find_ci(patch, 'app') or patch
         if not find_ci(patch, 'Unofficial_Patch/gameinfo.txt'):
-            sys.exit(f'no Unofficial Patch in {patch}' if a.patch else
-                     'the Unofficial Patch 12.0 is not installed in the game\'s folder: pass its installer too')
+            sys.exit(f'no Unofficial Patch in {patch}')
         has = ('basic', 'plus') if find_ci(patch, FOLDERS['basic']) else (edition_of(patch),)
         first = a.edition if a.edition == 'original' or a.edition in has else has[0]
         os.makedirs(new)

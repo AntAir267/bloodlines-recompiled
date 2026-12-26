@@ -246,7 +246,7 @@ static int run_tool(const char *tool, const char *const *args)
    patch installer's default */
 static const char *const editions[] = {"basic", "plus", "original"};
 static int start_with;
-static char patch[1024];                /* the Unofficial Patch: its installer or a folder ("": the game has it) */
+static char patch[1024];                /* the Unofficial Patch: its installer or a folder */
 
 static int game_installed(void)
 {
@@ -280,38 +280,90 @@ static int game_is_ours(const char *g)
     return !any || child_ci(g, "vtmb-start.exe", e, sizeof e);
 }
 
+static int there(const char *p)          /* a link counts, whatever it points to */
+{
+    struct stat s;
+    return !lstat(p, &s);
+}
+
+/* a setup stopped between swap_in's two renames left the older copy as game.old: back it goes */
+static void swap_repair(void)
+{
+    char g[1024], old[1024];
+    path(g, sizeof g, user, "game");
+    path(old, sizeof old, user, "game.old");
+    if (there(old) && !there(g))
+        rename(old, g);
+}
+
+/* the new copy, whole and checked, in the older one's place; if it can't be, the older one stays */
+static int swap_in(const char *next, const char *g, const char *old)
+{
+    int had = there(g);
+    if (had && rename(g, old))
+        return 0;
+    if (rename(next, g)) {
+        if (had)
+            rename(old, g);
+        return 0;
+    }
+    remove_tree(old);                   /* (saved games are kept elsewhere) */
+    return 1;
+}
+
 /* the game's folder and the patch into game/ (tools/install.py) */
 static int install(const char *src)
 {
-    char g[1024];
+    char g[1024], next[1024], old[1024];
     path(g, sizeof g, user, "game");
+    path(next, sizeof next, user, "game.next");
+    path(old, sizeof old, user, "game.old");
+    swap_repair();
     char *real_src = realpath(src, NULL), *real_patch = patch[0] ? realpath(patch, NULL) : NULL;
-    char *real_g = is_link(g) ? NULL : realpath(g, NULL);
-    int own = real_g && ((real_src && is_inside(real_src, real_g)) || (real_patch && is_inside(real_patch, real_g)));
+    const char *const ours[] = {g, next, old};
+    int own = 0;
+    for (int i = 0; i < 3; i++) {
+        char *real = is_link(ours[i]) ? NULL : realpath(ours[i], NULL);
+        own |= real && ((real_src && is_inside(real_src, real)) || (real_patch && is_inside(real_patch, real)));
+        free(real);
+    }
     static char from[1024];             /* (its links followed: game/ itself may be one, and goes) */
     SDL_strlcpy(from, real_src ? real_src : src, sizeof from);
     if (real_patch)
         SDL_strlcpy(patch, real_patch, sizeof patch);
-    free(real_src), free(real_patch), free(real_g);
+    free(real_src), free(real_patch);
     if (own) {
         say("Choose another folder", "That one is the port's own copy (or in it), which this setup replaces. Choose the game's own folder.");
         return 0;
     }
-    if (!game_is_ours(g)) {
+    const char *foreign = !game_is_ours(g) ? g : !game_is_ours(next) ? next : !game_is_ours(old) ? old : NULL;
+    if (foreign) {
         char m[1200];
-        SDL_snprintf(m, sizeof m, "This setup did not make %s, so it leaves it alone. Move it somewhere else, then try again.", g);
+        SDL_snprintf(m, sizeof m, "This setup did not make %s, so it leaves it alone. Move it somewhere else, then try again.", foreign);
         say("There is a folder in the way", m);
         return 0;
     }
-    say("Copying the game's files", "from your copy and the Unofficial Patch (nothing in them is run, only read)");
+    say("Checking your copy of the game", "");
     set_progress(-1);
-    remove_tree(g);                     /* (an older copy; saved games are kept elsewhere) */
+    const char *check[] = {from, "--check", NULL};      /* (before an older copy goes) */
+    int code = run_tool("install.py", check);
+    if (code != 0) {
+        say(code == 3 ? "This copy of the game can't be used" : "Could not check the game's files", last_output);
+        return 0;
+    }
+    say("Copying the game's files", "from your copy and the Unofficial Patch (nothing in them is run, only read)");
+    remove_tree(next), remove_tree(old);        /* (what a stopped setup left; game/ itself stays until the new copy is whole) */
     char inno[1024];
     path(inno, sizeof inno, bundle, "innoextract" EXE);
-    const char *args[] = {from, "--to", g, "--innoextract", inno, "--edition", editions[start_with], patch[0] ? "--patch" : NULL, patch, NULL};
-    int code = run_tool("install.py", args);
-    if (code != 0) {                    /* (install.py leaves no game/ then) */
+    const char *args[] = {from, "--to", next, "--innoextract", inno, "--edition", editions[start_with], patch[0] ? "--patch" : NULL, patch, NULL};
+    code = run_tool("install.py", args);
+    if (code != 0) {                    /* (install.py leaves no game.next then) */
         say(code == 2 ? "This isn't the version the port knows" : "Could not copy the game's files", last_output);
+        return 0;
+    }
+    if (!swap_in(next, g, old)) {
+        remove_tree(next);
+        say("Could not put the new copy in place", "The older one is still there. Close anything that uses the game's folder, then try again.");
         return 0;
     }
     return 1;
@@ -795,7 +847,7 @@ static void layout(void)
 {
     nbuttons = 0;
     if (page == P_WELCOME) {
-        if (source[0] && (patch[0] || has_patch(source)))
+        if (source[0] && patch[0] && !has_patch(source))
             buttons[nbuttons++] = B_BUILD;
         buttons[nbuttons++] = B_FOLDER;
         buttons[nbuttons++] = B_PATCH;
@@ -851,15 +903,15 @@ static void draw(void)
     if (page == P_WELCOME) {
         y += text_wrapped(48, y, W - 96,
                           "An unofficial test version of Vampire: The Masquerade - Bloodlines for Linux. It builds the "
-                          "game on this computer, once, from your own copy and the free Unofficial Patch 12.0. That "
+                          "game on this computer, once, from your own unpatched Steam copy and the free Unofficial Patch 12.0. That "
                           "takes a while and about 10 GB of space.", 14, 0xe8e8f0);
         y += 14;
         char m[1200];
-        SDL_snprintf(m, sizeof m, "Game: %s", source[0] ? path_end(source) : "not chosen yet");
-        y += text_wrapped(48, y, W - 96, m, 14, source[0] ? 0x9ad0ff : 0xffb070) + 6;
-        SDL_snprintf(m, sizeof m, "Patch: %s", patch[0] ? path_end(patch) : source[0] && has_patch(source) ? "already in the game's folder"
-                                                                                                  : "not chosen yet");
-        text_wrapped(48, y, W - 96, m, 14, patch[0] || (source[0] && has_patch(source)) ? 0x9ad0ff : 0xffb070);
+        SDL_snprintf(m, sizeof m, "Game: %s%s", source[0] ? path_end(source) : "not chosen yet",
+                     source[0] && has_patch(source) ? " (already patched: choose a fresh copy from Steam)" : "");
+        y += text_wrapped(48, y, W - 96, m, 14, source[0] && !has_patch(source) ? 0x9ad0ff : 0xffb070) + 6;
+        SDL_snprintf(m, sizeof m, "Patch: %s", patch[0] ? path_end(patch) : "not chosen yet");
+        text_wrapped(48, y, W - 96, m, 14, patch[0] ? 0x9ad0ff : 0xffb070);
     } else {
         text(48, y, st, 22, page == P_ERROR ? 0xff7060 : 0xffffff);
         y += 40;
@@ -927,6 +979,7 @@ int main(int argc, char **argv)
 {
     lock = SDL_CreateMutex();
     find_folders();
+    swap_repair();
     int force = 0, no_launch = 0;
     const char *from = NULL;
     for (int i = 1; i < argc; i++) {

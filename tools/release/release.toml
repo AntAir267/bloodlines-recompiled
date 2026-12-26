@@ -20,13 +20,14 @@ ffmpeg = ["--enable-decoder=bink,binkaudio_dct,binkaudio_rdft,mp3float,mp3", "--
 parts = ["python", "capstone", "zig", "innoextract", "sdl3"]
 stubs = ["libz.so.1"]
 
-game_files = "~/.local/share/vtmb-native/game"
+# an unpatched Steam copy with the patch's installer beside its files, as the setup wants them
+game_files = "~/.local/share/vtmb-steam-and-patch"
 game_manifest = "builds/vtmb.manifest.sha256"
 never = ["*.exe", "*.dll", "*.vpk", "gen/*", "*.spv", "*.pyc", "*.sav"]
 
 user_env = "VTMB_USER"
 env_prefix = "VTMB_"
-setup = ["--setup-from", "{game}", "--no-launch"]
+setup = ["--setup-from", "{game}", "--patch", "{game}/VTMBup120.15.exe", "--no-launch"]
 built = "bin/vtmb"
 setup_minutes = 60
 [smoke]

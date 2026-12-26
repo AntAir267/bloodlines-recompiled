@@ -7,6 +7,7 @@
    and the program starts again in the same process, so whatever started it still sees it running.
    VTMB_EDITION=... for test runs. */
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -251,6 +252,19 @@ void edition_frame(CPU *c)
     }
 }
 
+/* every file but the first three closes when the program starts again (close_range() needs a newer glibc and
+   Linux 5.11: each open one is marked by itself) */
+static void close_at_exec(void)
+{
+    DIR *d = opendir("/proc/self/fd");
+    if (!d) return;
+    for (struct dirent *e; (e = readdir(d)); ) {
+        int fd = atoi(e->d_name);
+        if (fd > 2) fcntl(fd, F_SETFD, FD_CLOEXEC);
+    }
+    closedir(d);
+}
+
 /* the last of the exit work: this program again, with the arguments it had */
 static void start_again(void)
 {
@@ -266,7 +280,7 @@ static void start_again(void)
     else unsetenv("VTMB_ARGS");
     unsetenv("VTMB_EDITION");
     fflush(NULL);
-    close_range(3, ~0u, CLOSE_RANGE_CLOEXEC);
+    close_at_exec();
     sigset_t none;
     sigemptyset(&none);
     pthread_sigmask(SIG_SETMASK, &none, NULL);
