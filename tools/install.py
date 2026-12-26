@@ -14,13 +14,16 @@ the game with the patch on top; --link uses hard links instead of copies where i
 
 Every file that becomes part of the program is checked against builds/vtmb.py (SHA-256). Exit codes:
 0 ready, 2 a version we don't know, 3 GAME is not an unpatched store copy, 1 anything else. --check only does
-GAME's check."""
+GAME's check. --touched says whether anybody has added or changed something in GAME, a folder this program made:
+0 no, 4 yes (or it isn't one)."""
 import argparse
 import hashlib
+import json
 import os
 import re
 import runpy
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -74,6 +77,53 @@ def not_a_store_copy(game):
     if not p or sha256(p) != dll['sha256']:
         return 'its vampire.dll is not the one Steam installs'
     return None
+
+
+MADE = '.made-by-setup'
+
+
+def entries(top):
+    """every name under top, links not followed: (name, its lstat)"""
+    todo = [top]
+    while todo:
+        with os.scandir(todo.pop()) as it:
+            for e in it:
+                yield os.path.relpath(e.path, top), e.stat(follow_symlinks=False)
+                if e.is_dir(follow_symlinks=False):
+                    todo.append(e.path)
+
+
+def mark(top):
+    """what setup put in top, by name, size and date: written as the last thing, so any later change is newer"""
+    made = {n: None if stat.S_ISDIR(s.st_mode) else [s.st_size, s.st_mtime_ns] for n, s in entries(top) if n != MADE}
+    with open(os.path.join(top, MADE), 'w', encoding='ascii') as f:
+        json.dump(made, f)
+
+
+def touched(top):
+    """is there anything in top that isn't as setup left it? (What the player took away doesn't count: nothing of
+    theirs is lost with it.) In doubt, yes."""
+    try:
+        m = os.path.join(top, MADE)
+        if not os.path.lexists(m):
+            return bool(os.listdir(top))
+        when = os.lstat(m)
+        if not stat.S_ISREG(when.st_mode):
+            return True
+        with open(m, encoding='ascii') as f:
+            made = json.load(f)
+        for n, s in entries(top):
+            if n == MADE:
+                continue
+            if n not in made or stat.S_ISDIR(s.st_mode) != (made[n] is None):
+                return True
+            # (st_ctime: the last change of any kind, which copying an old date onto a file can't hide)
+            if made[n] is not None and (not stat.S_ISREG(s.st_mode) or [s.st_size, s.st_mtime_ns] != made[n] or
+                                        s.st_ctime_ns > when.st_mtime_ns):
+                return True
+        return False
+    except (OSError, ValueError, TypeError):
+        return True
 
 
 def pick_edition(app, edition):
@@ -165,7 +215,10 @@ def main():
     ap.add_argument('--innoextract')
     ap.add_argument('--link', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--touched', action='store_true')
     a = ap.parse_args()
+    if a.touched:
+        sys.exit(4 if touched(a.game) else 0)
     game, to = (os.path.abspath(os.path.expanduser(p)) for p in (a.game, a.to))
     if not find_ci(game, 'Bin/engine.dll') or not find_ci(game, 'Vampire/pack000.vpk'):
         sys.exit(f'{game} is not the game\'s folder: no Bin/engine.dll and Vampire/pack000.vpk in it')
@@ -230,6 +283,9 @@ def main():
         if wrong:
             print('These files are not from version 1.2 with the Unofficial Patch 12.0:\n  ' + '\n  '.join(wrong))
             sys.exit(2)
+        if tmp:                             # (before the mark: files here are linked to new's, and losing a link is a change)
+            shutil.rmtree(tmp)
+        mark(new)
         if os.path.isdir(to):
             os.rmdir(to)
         os.rename(new, to)

@@ -25,7 +25,8 @@ from source. Watch this repository's releases to hear when it is.
 
 ## Playing
 
-You need a 64-bit PC with a graphics driver for Vulkan 1.3, Linux from 2020 or later, and about 10 GB free.
+You need a 64-bit PC with a graphics driver for Vulkan 1.3 and about 10 GB free. Setting up works on Ubuntu
+20.04; the game itself has been run on Ubuntu 24.04 and 26.04, on AMD and NVIDIA graphics.
 
 1. Install the game from Steam, without the patch: a folder that is already patched is refused, and so are
    old CD copies. The GOG copy is not supported yet.
@@ -45,8 +46,8 @@ Options** has the Plus edition's own settings. Settings, saves and logs are in ~
 ## Reporting a bug
 
 Open an issue with what you did, what happened, your graphics card, your Linux version and the edition you
-played. Please attach `last-run.log` (or `setup.log` if the setup failed) from ~/.local/share/vtmb-native. **Never attach game files, or anything from its `game`, `build` or `bin`
-folders.**
+played. Please attach `last-run.log` (or `setup.log` if the setup failed) from ~/.local/share/vtmb-native.
+**Never attach game files, or anything from its `game`, `build` or `bin` folders.**
 
 ## Building from source
 

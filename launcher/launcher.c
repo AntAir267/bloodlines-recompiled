@@ -262,28 +262,37 @@ static int is_inside(const char *p, const char *dir)
     return !SDL_strncmp(p, dir, n) && (!p[n] || p[n] == '/');
 }
 
-static SDL_EnumerationResult any_cb(void *ud, const char *dir, const char *name)
-{
-    (void)dir, (void)name;
-    *(int *)ud = 1;
-    return SDL_ENUM_SUCCESS;
-}
-
-/* game/ may be deleted for a new copy: it is a link, empty, or one that this setup made */
-static int game_is_ours(const char *g)
-{
-    char e[1024];
-    int any = 0;
-    if (is_link(g))
-        return 1;
-    SDL_EnumerateDirectory(g, any_cb, &any);
-    return !any || child_ci(g, "vtmb-start.exe", e, sizeof e);
-}
-
 static int there(const char *p)          /* a link counts, whatever it points to */
 {
     struct stat s;
     return !lstat(p, &s);
+}
+
+static char kept[1200];                 /* where a folder with the player's own files went ("": none) */
+
+/* p out of the way: a link goes (never what it points to), a folder that is just as setup left it is deleted, and
+   any other holds something of the player's (a mod, a changed setting): it is kept, as game.kept-N */
+static int put_away(const char *p, const char *g)
+{
+    const char *args[] = {p, "--touched", NULL};
+    if (!there(p))
+        return 1;
+    if (is_link(p) || run_tool("install.py", args) == 0) {
+        remove_tree(p);
+        return !there(p);
+    }
+    for (int i = 1; i < 1000; i++) {
+        char k[1200];
+        SDL_snprintf(k, sizeof k, "%s.kept-%d", g, i);
+        if (there(k))
+            continue;
+        if (rename(p, k))
+            return 0;
+        SDL_strlcpy(kept, k, sizeof kept);
+        SDL_Log("kept, with files that setup did not put there: %s", k);
+        return 1;
+    }
+    return 0;
 }
 
 /* a setup stopped between swap_in's two renames left the older copy as game.old: back it goes */
@@ -307,7 +316,7 @@ static int swap_in(const char *next, const char *g, const char *old)
             rename(old, g);
         return 0;
     }
-    remove_tree(old);                   /* (saved games are kept elsewhere) */
+    put_away(old, g);                   /* (saved games are elsewhere) */
     return 1;
 }
 
@@ -336,13 +345,6 @@ static int install(const char *src)
         say("Choose another folder", "That one is the port's own copy (or in it), which this setup replaces. Choose the game's own folder.");
         return 0;
     }
-    const char *foreign = !game_is_ours(g) ? g : !game_is_ours(next) ? next : !game_is_ours(old) ? old : NULL;
-    if (foreign) {
-        char m[1200];
-        SDL_snprintf(m, sizeof m, "This setup did not make %s, so it leaves it alone. Move it somewhere else, then try again.", foreign);
-        say("There is a folder in the way", m);
-        return 0;
-    }
     say("Checking your copy of the game", "");
     set_progress(-1);
     const char *check[] = {from, "--check", NULL};      /* (before an older copy goes) */
@@ -352,7 +354,11 @@ static int install(const char *src)
         return 0;
     }
     say("Copying the game's files", "from your copy and the Unofficial Patch (nothing in them is run, only read)");
-    remove_tree(next), remove_tree(old);        /* (what a stopped setup left; game/ itself stays until the new copy is whole) */
+    /* (what a stopped setup left; game/ itself stays until the new copy is whole) */
+    if (!put_away(next, g) || !put_away(old, g)) {
+        say("There is a folder in the way", "An older game.next or game.old in the user folder could not be moved. Move it somewhere else, then try again.");
+        return 0;
+    }
     char inno[1024];
     path(inno, sizeof inno, bundle, "innoextract" EXE);
     const char *args[] = {from, "--to", next, "--innoextract", inno, "--edition", editions[start_with], patch[0] ? "--patch" : NULL, patch, NULL};
@@ -362,7 +368,7 @@ static int install(const char *src)
         return 0;
     }
     if (!swap_in(next, g, old)) {
-        remove_tree(next);
+        put_away(next, g);
         say("Could not put the new copy in place", "The older one is still there. Close anything that uses the game's folder, then try again.");
         return 0;
     }
@@ -566,7 +572,10 @@ static int build_game(void)
     path(build, sizeof build, user, "build");
     remove_tree(build);                 /* (the C and the objects: not needed now) */
     set_progress(1);
-    say("Built", "Vampire: The Masquerade - Bloodlines is ready");
+    char m[1500];
+    SDL_snprintf(m, sizeof m, "Vampire: The Masquerade - Bloodlines is ready.%s%s", kept[0] ? " The older game folder had files that "
+                 "setup did not put there (a mod, a changed setting), so it was kept: " : "", kept);
+    say("Built", m);
     return 1;
 }
 
